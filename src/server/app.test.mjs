@@ -15,6 +15,11 @@ import { snapshotId } from './workspace.mjs';
 import { localState } from './conversation/local-state.mjs';
 
 test('observes partial output, answers an open question in the same run, and persists history', async t => {
+  const model = { providerID: 'opencode', modelID: 'big-pickle' };
+  const metered = (id, input, output) => ({
+    id, type: 'step-finish', tokens: { input, output, total: input + output },
+  });
+  const beforeQuestion = metered('step_before', 120, 30);
   let pending = false;
   let prompts = 0;
   let replies = 0;
@@ -27,7 +32,7 @@ test('observes partial output, answers an open question in the same run, and per
   const agent = openCode({
     origin: 'http://127.0.0.1:49172',
     directory: '/tmp/fake-wollokia',
-    model: { providerID: 'opencode', modelID: 'big-pickle' },
+    model,
     async request(url, options) {
       const json = value => Response.json(value);
       assert.equal(url.searchParams.get('directory'), '/tmp/fake-wollokia');
@@ -51,7 +56,7 @@ test('observes partial output, answers an open question in the same run, and per
           { info: { id: 'msg_user', role: 'user' }, parts: [
             { id: 'part_user', type: 'text', text: 'Agregá una clase vacía.' },
           ] },
-          { info: { id: 'msg_question', role: 'assistant', parentID: 'msg_user', finish: 'tool-calls' }, parts: [{
+          { info: { id: 'msg_question', role: 'assistant', parentID: 'msg_user', finish: 'tool-calls', ...model }, parts: [beforeQuestion, {
             id: 'part_question',
             type: 'tool',
             tool: 'question',
@@ -64,8 +69,9 @@ test('observes partial output, answers an open question in the same run, and per
           }] },
           ...(replies ? [{ info: {
             id: 'msg_assistant', role: 'assistant', parentID: 'msg_user',
-            finish: 'stop', time: { completed: 1 },
-          }, parts: [{ id: 'part_assistant', type: 'text', text: 'Agregué la clase.' }] }] : []),
+            finish: 'stop', time: { completed: 1 }, ...model,
+          }, parts: [beforeQuestion, metered('step_after', 75, 25),
+            { id: 'part_assistant', type: 'text', text: 'Agregué la clase.' }] }] : []),
         ] : []);
         case '/session/status': return json(prompts && !replies ? { ses_fixture: { type: 'busy' } } : {});
         case '/question': return json(pending ? [{
@@ -154,7 +160,10 @@ test('observes partial output, answers an open question in the same run, and per
   assert.equal(expanded.status, 'running');
   pending = true;
   emit('question.asked', {});
-  await until(inspectRun, snapshot => snapshot?.status === 'waiting');
+  const waiting = await until(inspectRun, snapshot => snapshot?.status === 'waiting');
+  const usage = snapshot => snapshot.progress.resourceEvidence.resources[0];
+  assert.equal(usage(waiting).inputTokens, 120);
+  assert.equal(usage(waiting).outputTokens, 30);
   const first = (await invoke('inspect')).value;
   assert.deepEqual(first.run, run);
   assert.deepEqual(first.question, { id: 'que_fixture', text: '¿Cómo querés llamar a la clase?', callId: 'call_fixture' });
@@ -166,7 +175,11 @@ test('observes partial output, answers an open question in the same run, and per
   const answer = { questionId: first.question.id, text: 'PedidoSpike' };
   assert.equal((await invoke('answer', answer)).ok, true);
   assert.equal((await invoke('answer', answer)).ok, false);
-  await until(inspectRun, snapshot => snapshot?.status === 'completed');
+  const finished = await until(inspectRun, snapshot => snapshot?.status === 'completed');
+  assert.equal(finished.runId, runId);
+  assert.equal(usage(finished).attempts, 2);
+  assert.equal(usage(finished).inputTokens, 195);
+  assert.equal(usage(finished).outputTokens, 55);
   const complete = (await invoke('inspect')).value;
   assert.equal(complete.question, null);
   assert.equal(complete.busy, false);
@@ -187,6 +200,7 @@ test('observes partial output, answers an open question in the same run, and per
   assert.equal((await invoke('inspect')).value.testResult.stale, false);
   await mount(true);
   assert.deepEqual(await config(), { devtools: true });
+  assert.deepEqual(usage(await inspectRun()), usage(finished));
   assert.equal((await invoke('inspect')).value.testResult.output, 'OK');
   assert.deepEqual((await invoke('inspect')).value.diffs, complete.diffs);
   assert.deepEqual((await invoke('inspect')).value.messages, complete.messages);

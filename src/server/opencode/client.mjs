@@ -1,5 +1,23 @@
 import { appAgentHeading } from './agent-config.mjs';
 
+function turnUsage(messages, turnId) {
+  const steps = new Map();
+  for (const { info, parts } of messages) {
+    if (info.role !== 'assistant' || info.parentID !== turnId) continue;
+    if (!info.providerID || !info.modelID) continue;
+    for (const part of parts) {
+      if (part.type !== 'step-finish' || !part.id || !part.tokens) continue;
+      const { input, output, total } = part.tokens;
+      const usage = { provider: info.providerID, model: info.modelID };
+      for (const [key, count] of Object.entries({ inputTokens: input, outputTokens: output, totalTokens: total })) {
+        if (Number.isFinite(count) && count >= 0) usage[key] = count;
+      }
+      if ('inputTokens' in usage || 'outputTokens' in usage || 'totalTokens' in usage) steps.set(part.id, usage);
+    }
+  }
+  return [...steps.values()];
+}
+
 function conversationParts({ info, parts }) {
   const turnId = info.parentID ?? info.id;
   return parts.flatMap(part => {
@@ -102,6 +120,7 @@ export function openCode({ origin, directory, authorization, model, request = fe
       const assistant = messages.findLast(({ info }) => info.role === 'assistant' && info.parentID === user?.info.id);
       return {
         turnId: user?.info.id,
+        usage: turnUsage(messages, user?.info.id),
         finished: Boolean(assistant?.info.error || (assistant?.info.time?.completed &&
           assistant.info.finish && assistant.info.finish !== 'tool-calls')),
         messages: messages.flatMap(conversationParts),

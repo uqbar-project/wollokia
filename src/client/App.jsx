@@ -9,7 +9,7 @@ import { TurnDiff } from './components/TurnDiff.jsx';
 
 const workingPhrases = ['Wollokeando', 'Lombardizando', 'Mandando mensajes', 'Buscando el polimorfismo', 'Hablando con Pepita'];
 
-export function App({ invoke, observe }) {
+export function App({ invoke, observe, restore }) {
   const [state, setState] = useState(null);
   const [text, setText] = useState('');
   const [answer, setAnswer] = useState('');
@@ -68,6 +68,15 @@ export function App({ invoke, observe }) {
     follow();
     return () => controller.abort();
   }, [invoke, observe, runId, taskId]);
+
+  const lastRunId = state?.lastRun?.runId;
+  const lastTaskId = state?.lastRun?.taskId;
+  useEffect(() => {
+    if (runId || !restore || !lastRunId || !lastTaskId) return;
+    const controller = new AbortController();
+    void restore({ runId: lastRunId, taskId: lastTaskId }, { signal: controller.signal }).catch(() => {});
+    return () => controller.abort();
+  }, [restore, runId, lastRunId, lastTaskId]);
 
   useEffect(() => {
     let active = true;

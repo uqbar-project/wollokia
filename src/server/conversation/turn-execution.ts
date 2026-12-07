@@ -1,14 +1,21 @@
+import type { ModelResourceUsage } from '@ontahi/core/runtime/contracts';
+import { projectResourceEvidence } from '@ontahi/core/runtime/server';
 import { defineTaskExecution, defineTaskExecutionStep, type TaskContext } from '@ontahi/core/runtime/server/tasks';
 import { Effect } from 'effect';
 import type { createConversation } from './service.mjs';
 
 type Input = { text: string };
 type State = { step: 'send' | 'respond' };
-type Progress = { phase: string; messages: unknown[] };
+type Progress = { phase: string; messages: unknown[]; usage?: ModelResourceUsage[] };
 
 const runRef = ({ taskId, runId }: TaskContext) => ({ taskId, runId });
-const reportProgress = (context: TaskContext, signal: AbortSignal) => ({ phase, messages }: Progress) =>
-  Effect.runPromise(context.progress({ phase, message: JSON.stringify(messages) }), { signal });
+const reportProgress = (context: TaskContext, signal: AbortSignal) => ({ phase, messages, usage }: Progress) => {
+  const resourceEvidence = projectResourceEvidence(usage ?? [], 'summary');
+  return Effect.runPromise(context.progress({
+    phase, message: JSON.stringify(messages),
+    ...(resourceEvidence?.visibility === 'summary' ? { resourceEvidence } : {}),
+  }), { signal });
+};
 
 const next = (question: { id: string; text: string } | null) => question
   ? {

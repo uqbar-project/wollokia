@@ -5,6 +5,7 @@ import { OntahiDevtools } from '@ontahi/devtools/react';
 const backgroundOperations = new Set(['Conversation.inspect', 'Conversation.readCode', 'Conversation.listTests']);
 
 export function createDevtools(request, socket) {
+  const observedRuns = new Set();
   const livePayloads = new WeakMap();
   const diagnosticSocket = {
     ...socket,
@@ -43,9 +44,19 @@ export function createDevtools(request, socket) {
     request: envelope => backgroundOperations.has(envelope.body?.operationId)
       ? request(envelope) : transport.request(envelope),
     async *observe(run, options) {
+      observedRuns.add(run.runId);
       for await (const snapshot of transport.durableOperation.observe(run, options)) {
         const message = livePayloads.get(snapshot);
         yield message === undefined ? snapshot : { ...snapshot, progress: { ...snapshot.progress, message } };
+      }
+    },
+    async restore(run, options) {
+      if (observedRuns.has(run.runId)) return;
+      for await (const snapshot of transport.durableOperation.observe(run, options)) {
+        if (['completed', 'failed', 'cancelled'].includes(snapshot.status)) {
+          observedRuns.add(run.runId);
+          break;
+        }
       }
     },
     panel: (
