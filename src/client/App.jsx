@@ -235,7 +235,7 @@ export function App({ invoke, observe, restore }) {
             <React.Fragment key={message.id}>
               <article className={message.role === 'user' ? 'student' : 'assistant'}>
                 {message.role === 'user' ? <p>{message.text}</p> :
-                  <AssistantReply text={message.text} canCollapse={turnsWithQuestions.has(message.turnId) && !message.callId} />}
+                  <AssistantReply text={message.text} streaming={busy && !state?.question && message.turnId === liveTurn} canCollapse={turnsWithQuestions.has(message.turnId) && !message.callId} />}
               </article>
               {changes && changes.length > 0 && (
                 <section className="turn-changes" aria-label="Cambios del turno">

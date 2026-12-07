@@ -56,6 +56,11 @@ article p:last-child { margin-bottom: 0; }
 .student { width: fit-content; max-width: 88%; margin-left: auto; padding: 0.65rem 0.95rem; border-radius: 1rem 1rem 0.3rem 1rem; background: var(--tint); }
 .student p { white-space: pre-wrap; }
 pre { background: var(--pane); border-radius: 0.5rem; padding: 0.75rem; overflow: auto; }
+.mermaid-diagram { margin: 1rem 0; padding: 0.75rem; border-radius: 0.5rem; background: var(--pane); }
+.mermaid-diagram img { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+.mermaid-diagram summary { margin-top: 0.5rem; color: var(--muted); cursor: pointer; }
+.mermaid-diagram pre { margin-bottom: 0; }
+
 .turn-changes { margin: 0 0 1.5rem; border: 1px solid var(--border); border-radius: 0.65rem; overflow: hidden; }
 .changes-label { padding: 0.45rem 0.75rem; color: var(--muted); font-size: 0.78rem; background: var(--pane); }
 .diff-file { border-top: 1px solid var(--border); }
