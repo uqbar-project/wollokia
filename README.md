@@ -41,8 +41,18 @@ en el mismo turno. Si también se apaga OpenCode, se conserva el historial y la
 pregunta pendiente puede perderse, porque OpenCode espera la respuesta en memoria.
 
 El agente puede editar y commitear en el clon del ejercicio. La app corre en
-tu máquina y usa `opencode/big-pickle` para procesar los mensajes y el contexto
-del ejercicio en el servicio de OpenCode.
+tu máquina y usa `opencode/big-pickle` por defecto para procesar los mensajes y
+el contexto del ejercicio. Para elegir otro modelo:
+
+```sh
+pnpm local --model proveedor/modelo /ruta/al/clon-del-ejercicio
+```
+
+El proveedor debe estar disponible en OpenCode. Pasá las credenciales por las
+variables de entorno del proveedor. Para un endpoint personalizado podés
+configurar `provider` en `opencode-config/opencode/opencode.json`, dentro del
+directorio de estado de Wollok.ia correspondiente al clon (`.local-state/<id>/`
+o `WOLLOKIA_STATE_DIR`). La política del agente se carga desde Wollok.ia.
 
 Para inspeccionar las operaciones de Wollok.ia con Ontahí Devtools, arrancá
 con `pnpm local --devtools /ruta/al/clon-del-ejercicio`. El botón de Ontahí

@@ -2,20 +2,28 @@
 set -euo pipefail
 
 usage() {
-  echo 'Uso: pnpm local [--devtools] [--watch] /ruta/al/clon-descartable' >&2
+  echo 'Uso: pnpm local [--devtools] [--watch] [--model proveedor/modelo] /ruta/al/clon-descartable' >&2
   exit 1
 }
 
 repo=''
 export WOLLOKIA_DEVTOOLS=0
 export WOLLOKIA_WATCH=0
-for arg in "$@"; do
-  case "$arg" in
+unset WOLLOKIA_MODEL
+while [[ $# -gt 0 ]]; do
+  case "$1" in
     --devtools) WOLLOKIA_DEVTOOLS=1 ;;
     --watch) WOLLOKIA_WATCH=1 ;;
+    --model)
+      [[ $# -ge 2 && -z "${WOLLOKIA_MODEL:-}" ]] || usage
+      [[ "$2" =~ ^[[:alnum:]_.-]+/[[:alnum:]_.:/-]+$ ]] || usage
+      export WOLLOKIA_MODEL="$2"
+      shift
+      ;;
     -*) usage ;;
-    *) [[ -z "$repo" ]] || usage; repo="$arg" ;;
+    *) [[ -z "$repo" ]] || usage; repo="$1" ;;
   esac
+  shift
 done
 [[ -n "$repo" ]] || usage
 

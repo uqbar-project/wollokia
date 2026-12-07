@@ -7,6 +7,7 @@ import { createSqliteTaskStorage } from '@ontahi/sqlite/tasks';
 import { createWollokia } from './app.mjs';
 import { localState } from './conversation/local-state.mjs';
 import { openCode } from './opencode/client.mjs';
+import { openCodeModel } from './opencode/model.mjs';
 import { wollokWorkspace } from './workspace.mjs';
 
 async function main() {
@@ -21,7 +22,7 @@ async function main() {
     directory,
     origin: process.env.OPENCODE_URL ?? 'http://127.0.0.1:49172',
     authorization: password && `Basic ${Buffer.from(`opencode:${password}`).toString('base64')}`,
-    model: { providerID: 'opencode', modelID: 'big-pickle' },
+    model: openCodeModel(process.env.WOLLOKIA_MODEL),
   });
   await agent.check();
   const stateDirectory = process.env.WOLLOKIA_STATE_DIR;
