@@ -60,6 +60,13 @@ article p:first-child { margin-top: 0; }
 article p:last-child { margin-bottom: 0; }
 .student { width: fit-content; max-width: 88%; margin-left: auto; padding: 0.65rem 0.95rem; border-radius: 1rem 1rem 0.3rem 1rem; background: var(--tint); }
 .student p { white-space: pre-wrap; }
+.inline-code {
+  padding: 0.12em 0.3em;
+  border-radius: 0.3em;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
 pre { background: var(--pane); border-radius: 0.5rem; padding: 0.75rem; overflow: auto; }
 .mermaid-diagram { margin: 1rem 0; padding: 0.75rem; border-radius: 0; background: var(--pane); }
 .mermaid-diagram img { display: block; max-width: 100%; height: auto; margin: 0 auto; }

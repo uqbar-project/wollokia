@@ -44,7 +44,7 @@ function SourceTokens({ line }) {
 
 export function InlineCode({ text }) {
   const lines = useHighlightedLines(text, 'wollok');
-  return <code>{lines.map((line, index) => (
+  return <code className="inline-code">{lines.map((line, index) => (
     <React.Fragment key={index}>{index > 0 && '\n'}<SourceTokens line={line} /></React.Fragment>
   ))}</code>;
 }
