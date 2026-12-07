@@ -56,8 +56,10 @@ o `WOLLOKIA_STATE_DIR`). La política del agente se carga desde Wollok.ia.
 
 Para inspeccionar las operaciones de Wollok.ia con Ontahí Devtools, arrancá
 con `pnpm local --devtools /ruta/al/clon-del-ejercicio`. El botón de Ontahí
-abre **Activity** con los nombres y resultados de las operaciones, sin guardar
-el chat ni el código en el registro de diagnóstico.
+abre **Activity** con los nombres y resultados de las operaciones. En el
+progreso de `Conversation.send` muestra el texto nuevo del asistente que llega
+en cada actualización. Podés desactivar la captura de texto para las próximas
+actualizaciones en **Settings**.
 
 Para desarrollar la interfaz, usá `pnpm local --watch --devtools /ruta/al/clon-del-ejercicio`.
 Vite actualiza React y CSS en el navegador. Express y OpenCode siguen corriendo

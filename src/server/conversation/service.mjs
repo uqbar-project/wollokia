@@ -203,7 +203,11 @@ export function createConversation({ agent, workspace, storage, getRun, respondT
       }
       const complete = await inspect();
       if (complete.turnId && complete.turnId !== turn.previous) {
-        await reportProgress({ phase: complete.error ? 'failed' : 'finished', messages: [], usage: complete.usage });
+        await reportProgress({
+          phase: complete.error ? 'failed' : 'finished',
+          messages: complete.messages.filter(message => message.turnId === complete.turnId),
+          usage: complete.usage,
+        });
       }
       if (complete.error) throw new Error(complete.error);
       return null;
