@@ -1,7 +1,10 @@
 :root {
   color-scheme: light;
   font-family: system-ui, sans-serif;
-  color: #24272f;
+  color: var(--ink);
+  --ink: #24272f;
+  --diagram-border: #a95e70;
+  --diagram-heading: #810a10;
   background: #fff;
   --surface: #fff;
   --pane: #fafafc;
@@ -19,7 +22,9 @@
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    color: #eceef2;
+    --ink: #eceef2;
+    --diagram-border: #b9778c;
+    --diagram-heading: #f4afbf;
     background: #17181c;
     --surface: #17181c;
     --pane: #1c1e24;

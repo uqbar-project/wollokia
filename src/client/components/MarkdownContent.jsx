@@ -8,7 +8,7 @@ function MarkdownBlock({ children, streaming }) {
   const language = code?.className?.match(/\blanguage-([\w-]+)/)?.[1]?.toLowerCase();
   if (typeof code?.children !== 'string') return <pre>{children}</pre>;
   const source = code.children.replace(/\n$/, '');
-  if (language === 'mermaid' || (!language && /^\s*(?:classDiagram|sequenceDiagram|flowchart|graph\s+(?:TB|TD|BT|RL|LR))\b/.test(source))) {
+  if (language === 'mermaid' || (!language && /^\s*(?:classDiagram|sequenceDiagram|stateDiagram(?:-v2)?|flowchart|graph\s+(?:TB|TD|BT|RL|LR))\b/.test(source))) {
     return streaming ? <pre>{children}</pre> : <MermaidDiagram source={source} />;
   }
   if (language && !['wollok', 'wlk', 'wtest', 'wpgm'].includes(language)) return <pre>{children}</pre>;

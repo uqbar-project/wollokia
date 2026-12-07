@@ -5,12 +5,45 @@ let diagramId = 0;
 
 function loadMermaid() {
   renderer ??= import('mermaid').then(({ default: mermaid }) => {
+    const styles = getComputedStyle(document.documentElement);
+    const color = name => styles.getPropertyValue(name).trim();
+    const border = color('--diagram-border');
+    const heading = color('--diagram-heading');
+    const text = color('--ink');
+    const panel = color('--pane');
+    const node = color('--tint');
     mermaid.initialize({
       startOnLoad: false,
       securityLevel: 'strict',
       suppressErrorRendering: true,
       htmlLabels: false,
-      theme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'neutral',
+      theme: 'base',
+      themeVariables: {
+        darkMode: matchMedia('(prefers-color-scheme: dark)').matches,
+        fontFamily: 'system-ui, sans-serif',
+        background: panel,
+        primaryColor: node,
+        mainBkg: node,
+        primaryBorderColor: border,
+        primaryTextColor: text,
+        secondaryColor: panel,
+        tertiaryColor: panel,
+        tertiaryTextColor: text,
+        textColor: text,
+        lineColor: border,
+        nodeBorder: border,
+        classText: text,
+        labelColor: text,
+        edgeLabelBackground: panel,
+      },
+      class: { hideEmptyMembersBox: true },
+      themeCSS: `
+        .node > rect, g.stateGroup > rect, .cluster > rect { rx: 7px; ry: 7px; }
+        .node > g.outer-path { clip-path: inset(0 round 7px) fill-box; }
+        .node .outer-path path { stroke-linejoin: round; }
+        .node .label-group text { fill: ${heading}; font-weight: 700; }
+        .node .divider, .node .divider path { opacity: 0.65; }
+      `,
     });
     return mermaid;
   });
