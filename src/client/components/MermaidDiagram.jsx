@@ -20,7 +20,8 @@ function loadMermaid() {
       theme: 'base',
       themeVariables: {
         darkMode: matchMedia('(prefers-color-scheme: dark)').matches,
-        fontFamily: 'system-ui, sans-serif',
+        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+        fontSize: '13px',
         background: panel,
         primaryColor: node,
         mainBkg: node,
@@ -39,9 +40,8 @@ function loadMermaid() {
       class: { hideEmptyMembersBox: true },
       themeCSS: `
         .node > rect, g.stateGroup > rect, .cluster > rect { rx: 7px; ry: 7px; }
-        .node > g.outer-path { clip-path: inset(0 round 7px) fill-box; }
-        .node .outer-path path { stroke-linejoin: round; }
-        .node .label-group text { fill: ${heading}; font-weight: 700; }
+        .node .label-group text { fill: ${heading}; font-weight: 600; }
+        .node .members-group text, .node .methods-group text { fill: ${color('--muted')}; }
         .node .divider, .node .divider path { opacity: 0.65; }
       `,
     });
@@ -50,7 +50,38 @@ function loadMermaid() {
   return renderer;
 }
 
+function roundClassOutlines(image) {
+  const outlines = image.querySelectorAll('.node:has(> .label-group) > g.outer-path');
+  if (!outlines.length) return;
+  const ns = image.namespaceURI;
+  const measure = document.createElementNS(ns, 'svg');
+  measure.style.cssText = 'position:absolute;width:0;height:0;visibility:hidden';
+  measure.setAttribute('aria-hidden', 'true');
+  document.body.append(measure);
+  try {
+    for (const outline of outlines) {
+      const path = outline.querySelector('path[d]');
+      if (!path) continue;
+      // Measure only the path geometry. The generated document stays detached.
+      const sample = document.createElementNS(ns, 'path');
+      sample.setAttribute('d', path.getAttribute('d'));
+      measure.replaceChildren(sample);
+      const { x, y, width, height } = sample.getBBox();
+      if (!(width > 0 && height > 0)) continue;
+      const rect = image.ownerDocument.createElementNS(ns, 'rect');
+      for (const [key, value] of Object.entries({ x, y, width, height, rx: 9, ry: 9 })) {
+        rect.setAttribute(key, String(value));
+      }
+      rect.setAttribute('class', outline.getAttribute('class'));
+      outline.replaceWith(rect);
+    }
+  } finally {
+    measure.remove();
+  }
+}
+
 export function MermaidDiagram({ source }) {
+  const [showCode, setShowCode] = useState(false);
   const [result, setResult] = useState(null);
 
   useEffect(() => {
@@ -63,9 +94,10 @@ export function MermaidDiagram({ source }) {
         const { svg } = await mermaid.render(`wollokia-mermaid-${++diagramId}`, source);
         if (cancelled) return;
         const image = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement;
+        roundClassOutlines(image);
         const width = Math.ceil(image.viewBox.baseVal.width);
         // Render as an image so the generated SVG stays outside the interactive document.
-        url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+        url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(image)], { type: 'image/svg+xml' }));
         setResult({ source, url, width });
       } catch {
         if (!cancelled) setResult({ source, error: true });
@@ -86,10 +118,10 @@ export function MermaidDiagram({ source }) {
   </>;
 
   return <figure className="mermaid-diagram">
-    <img src={current.url} width={current.width || undefined} alt="Diagrama Mermaid" />
-    <details>
-      <summary>Ver código Mermaid</summary>
-      {code}
-    </details>
+    <div className="mermaid-modes" role="group" aria-label="Vista Mermaid">
+      <button type="button" aria-pressed={!showCode} onClick={() => setShowCode(false)}>Diagrama</button>
+      <button type="button" aria-pressed={showCode} onClick={() => setShowCode(true)}>Código</button>
+    </div>
+    {showCode ? code : <img src={current.url} width={current.width || undefined} alt="Diagrama Mermaid" />}
   </figure>;
 }
