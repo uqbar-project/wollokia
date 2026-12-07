@@ -1,7 +1,10 @@
 :root {
   color-scheme: light;
   font-family: system-ui, sans-serif;
-  color: #24272f;
+  color: var(--ink);
+  --ink: #24272f;
+  --diagram-border: #a95e70;
+  --diagram-heading: #810a10;
   background: #fff;
   --surface: #fff;
   --pane: #fafafc;
@@ -19,7 +22,9 @@
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    color: #eceef2;
+    --ink: #eceef2;
+    --diagram-border: #b9778c;
+    --diagram-heading: #f4afbf;
     background: #17181c;
     --surface: #17181c;
     --pane: #1c1e24;
@@ -55,7 +60,27 @@ article p:first-child { margin-top: 0; }
 article p:last-child { margin-bottom: 0; }
 .student { width: fit-content; max-width: 88%; margin-left: auto; padding: 0.65rem 0.95rem; border-radius: 1rem 1rem 0.3rem 1rem; background: var(--tint); }
 .student p { white-space: pre-wrap; }
+.inline-code {
+  padding: 0.12em 0.3em;
+  border-radius: 0.3em;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
 pre { background: var(--pane); border-radius: 0.5rem; padding: 0.75rem; overflow: auto; }
+.mermaid-diagram { margin: 1rem 0; padding: 0.75rem; border-radius: 0; background: var(--pane); }
+.mermaid-diagram img { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+.mermaid-modes { display: flex; justify-content: end; gap: 0.65rem; margin-bottom: 0.65rem; }
+.mermaid-modes button {
+  border: 0; border-bottom: 1px solid transparent; border-radius: 0; padding: 0.2rem 0.1rem;
+  background: transparent; color: var(--muted); font-size: 0.75rem; font-weight: 500;
+}
+.mermaid-modes button:hover { color: var(--ink); }
+.mermaid-modes button[aria-pressed="true"] {
+  border-bottom-color: var(--diagram-border); color: var(--ink); font-weight: 650;
+}
+.mermaid-diagram pre.source-snippet { margin: 0; border-radius: 0; }
+
 .turn-changes { margin: 0 0 1.5rem; border: 1px solid var(--border); border-radius: 0.65rem; overflow: hidden; }
 .changes-label { padding: 0.45rem 0.75rem; color: var(--muted); font-size: 0.78rem; background: var(--pane); }
 .diff-file { border-top: 1px solid var(--border); }
@@ -168,13 +193,25 @@ button.secondary:hover:not(:disabled) { background: var(--tint); }
 button:disabled { opacity: 0.5; cursor: default; }
 a { color: var(--accent); }
 .activity { display: flex; gap: 0.65rem; align-items: center; color: var(--muted); }
-.activity span {
-  width: 1rem; height: 1rem; border: 2px solid var(--border); border-top-color: var(--accent);
-  border-radius: 50%; animation: spin 0.8s linear infinite;
+.activity > svg { flex: none; }
+@media (prefers-reduced-motion: no-preference) {
+  @supports (background-clip: text) {
+    .activity-text {
+      background: linear-gradient(100deg, var(--muted) 40%, var(--accent) 50%, var(--muted) 60%);
+      background-size: 250% 100%;
+      background-clip: text;
+      color: transparent;
+      animation: activity-shimmer 4.5s ease-in-out infinite;
+    }
+  }
+}
+@keyframes activity-shimmer {
+  0% { background-position: 100% 0; }
+  42%, 100% { background-position: 0 0; }
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
-  .activity span, .status-light.running, .test-run-spinner { animation: none; }
+  .status-light.running, .test-run-spinner { animation: none; }
   .file-chevron { transition: none; }
 }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }

@@ -6,8 +6,7 @@ import { Composer } from './components/Composer.jsx';
 import { MarkdownContent } from './components/MarkdownContent.jsx';
 import { TestResults, testLabels } from './components/TestResults.jsx';
 import { TurnDiff } from './components/TurnDiff.jsx';
-
-const workingPhrases = ['Wollokeando', 'Lombardizando', 'Mandando mensajes', 'Buscando el polimorfismo', 'Hablando con Pepita'];
+import { WorkingIndicator } from './components/WorkingIndicator.jsx';
 
 export function App({ invoke, observe, restore }) {
   const [state, setState] = useState(null);
@@ -21,7 +20,6 @@ export function App({ invoke, observe, restore }) {
   const [offline, setOffline] = useState(false);
   const [localTestRun, setLocalTestRun] = useState(null);
   const [testCases, setTestCases] = useState([]);
-  const [workingPhrase, setWorkingPhrase] = useState(workingPhrases[0]);
   const [showCode, setShowCode] = useState(true);
   const [pane, setPane] = useState('code');
   const [files, setFiles] = useState([]);
@@ -111,17 +109,6 @@ export function App({ invoke, observe, restore }) {
   }, [invoke, showCode, pane]);
 
   const busy = Boolean(state?.busy || startingRun);
-  useEffect(() => {
-    if (!busy) return;
-    let index = Math.floor(Math.random() * workingPhrases.length);
-    setWorkingPhrase(workingPhrases[index]);
-    const timer = setInterval(() => {
-      index = (index + 1 + Math.floor(Math.random() * (workingPhrases.length - 1))) % workingPhrases.length;
-      setWorkingPhrase(workingPhrases[index]);
-    }, 6500);
-    return () => clearInterval(timer);
-  }, [busy]);
-
   const turnCount = Object.keys(state?.diffs ?? {}).length;
   useEffect(() => {
     if (!showCode || pane !== 'tests') return;
@@ -248,7 +235,7 @@ export function App({ invoke, observe, restore }) {
             <React.Fragment key={message.id}>
               <article className={message.role === 'user' ? 'student' : 'assistant'}>
                 {message.role === 'user' ? <p>{message.text}</p> :
-                  <AssistantReply text={message.text} canCollapse={turnsWithQuestions.has(message.turnId) && !message.callId} />}
+                  <AssistantReply text={message.text} streaming={busy && !state?.question && message.turnId === liveTurn} canCollapse={turnsWithQuestions.has(message.turnId) && !message.callId} />}
               </article>
               {changes && changes.length > 0 && (
                 <section className="turn-changes" aria-label="Cambios del turno">
@@ -265,10 +252,7 @@ export function App({ invoke, observe, restore }) {
           </article>
         )}
       </section>
-      {busy && !pendingQuestion && !state?.error &&
-        <p role="status" className="activity"><span aria-hidden="true" />
-          {workingPhrase}…
-        </p>}
+      {busy && !pendingQuestion && !state?.error && <WorkingIndicator />}
       {(error || state?.error) && <p role="alert">{error || state.error}</p>}
       </div>
       <Composer key={pendingQuestion?.id ?? 'message'} replying={Boolean(pendingQuestion)}
