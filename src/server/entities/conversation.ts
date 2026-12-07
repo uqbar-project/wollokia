@@ -22,7 +22,7 @@ export function conversationEntity(
         input: schema.object({ text: schema.nonEmptyString() }),
         durable: {
           runtime: 'in-process',
-          progress: schema.object({ phase: schema.string(), message: schema.string() }),
+          progress: schema.object({ phase: schema.string(), message: schema.string(), resourceEvidence: schema.optional(schema.json()) }),
           finalOutput: schema.boolean(),
           execution: turnExecution(conversation),
         },

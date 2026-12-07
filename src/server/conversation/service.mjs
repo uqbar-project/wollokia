@@ -8,6 +8,7 @@ export function createConversation({ agent, workspace, storage, getRun, respondT
   let activeTurn = saved.activeTurn ? {
     ...saved.activeTurn, before: new Map(saved.activeTurn.before), recovered: true,
   } : undefined;
+  let lastRun = saved.lastRun;
   let testRun = null;
   let testResult = saved.testResult;
   let interrupted = false;
@@ -18,6 +19,7 @@ export function createConversation({ agent, workspace, storage, getRun, respondT
       started: activeTurn.started, previous: activeTurn.previous, before: [...activeTurn.before], run: activeTurn.run,
     },
     testResult,
+    lastRun,
     diffs: [...diffs],
   });
   const blank = { messages: [], error: '', question: null, busy: false };
@@ -55,6 +57,7 @@ export function createConversation({ agent, workspace, storage, getRun, respondT
           diffs.set(state.turnId, changes);
         }
         interrupted = turn.recovered && (!state.finished || state.turnId === turn.previous);
+        lastRun = turn.run;
         activeTurn = undefined;
         const persisted = persist();
         if (state.finished && !state.error && changes?.length) {
@@ -77,6 +80,9 @@ export function createConversation({ agent, workspace, storage, getRun, respondT
     const revision = testResult ? snapshotId(await workspace.snapshot()) : null;
     return {
       messages: state.messages,
+      turnId: state.turnId,
+      usage: state.usage,
+      lastRun: lastRun ?? null,
       error: pending && !open ? 'OpenCode pidió una interacción que esta versión no admite.' :
         state.error || (interrupted ? 'El turno se interrumpió. Podés seguir con un nuevo mensaje.' : ''),
       busy: state.busy || Boolean(pending || activeTurn),
@@ -178,6 +184,7 @@ export function createConversation({ agent, workspace, storage, getRun, respondT
           const streamed = [...parts].filter(([id, part]) => part.streamed && !present.has(id));
           const progress = {
             phase: state.question ? 'question' : 'responding',
+            usage: state.turnId !== turn.previous ? state.usage : undefined,
             messages: messages.map(message => parts.get(message.id)?.streamed && message.role === 'assistant'
               ? { ...message, text: parts.get(message.id).text } : message),
           };
@@ -195,6 +202,9 @@ export function createConversation({ agent, workspace, storage, getRun, respondT
         if (activeTurn === turn) await delay(80, undefined, { signal });
       }
       const complete = await inspect();
+      if (complete.turnId && complete.turnId !== turn.previous) {
+        await reportProgress({ phase: complete.error ? 'failed' : 'finished', messages: [], usage: complete.usage });
+      }
       if (complete.error) throw new Error(complete.error);
       return null;
     } catch (error) {
@@ -224,7 +234,7 @@ export function createConversation({ agent, workspace, storage, getRun, respondT
   });
 
   async function inspectForClient() {
-    const state = await inspect();
+    const { usage, turnId, ...state } = await inspect();
     if (!state.question || !state.run) return state;
     const task = await getRun(state.run);
     return task.status === 'waiting' && task.interaction?.id === state.question.id

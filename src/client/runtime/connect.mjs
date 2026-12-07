@@ -33,5 +33,5 @@ export async function connectRuntime() {
     }) : null;
   const invoke = createInvoker(devtools?.request ?? requestRuntime);
   const observe = devtools?.observe ?? socket.durableOperation.observe;
-  return { invoke, observe, panel: devtools?.panel };
+  return { invoke, observe, restore: devtools?.restore, panel: devtools?.panel };
 }
