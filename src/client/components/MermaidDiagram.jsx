@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { CodeView } from './CodeView.jsx';
 
 let renderer;
 let diagramId = 0;
@@ -111,7 +112,7 @@ export function MermaidDiagram({ source }) {
   }, [source]);
 
   const current = result?.source === source ? result : null;
-  const code = <pre><code>{source}</code></pre>;
+  const code = <CodeView file="Código Mermaid" language="mermaid" text={source} lineNumbers={false} />;
   if (!current?.url) return <>
     {current?.error && <p className="muted">No se pudo dibujar el diagrama Mermaid.</p>}
     {code}

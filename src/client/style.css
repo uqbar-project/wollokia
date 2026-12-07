@@ -63,16 +63,16 @@ article p:last-child { margin-bottom: 0; }
 pre { background: var(--pane); border-radius: 0.5rem; padding: 0.75rem; overflow: auto; }
 .mermaid-diagram { margin: 1rem 0; padding: 0.75rem; border-radius: 0.5rem; background: var(--pane); }
 .mermaid-diagram img { display: block; max-width: 100%; height: auto; margin: 0 auto; }
-.mermaid-modes { display: flex; justify-content: end; gap: 0.25rem; margin-bottom: 0.65rem; }
+.mermaid-modes { display: flex; justify-content: end; gap: 0.65rem; margin-bottom: 0.65rem; }
 .mermaid-modes button {
-  border: 1px solid transparent; border-radius: 0.4rem; padding: 0.25rem 0.5rem;
+  border: 0; border-bottom: 1px solid transparent; padding: 0.2rem 0.1rem;
   background: transparent; color: var(--muted); font-size: 0.75rem; font-weight: 500;
 }
-.mermaid-modes button:hover { background: var(--tint); }
+.mermaid-modes button:hover { color: var(--ink); }
 .mermaid-modes button[aria-pressed="true"] {
-  border-color: var(--border); background: var(--tint); color: var(--ink);
+  border-bottom-color: var(--diagram-border); color: var(--ink); font-weight: 650;
 }
-.mermaid-diagram pre { margin-bottom: 0; }
+.mermaid-diagram .source-snippet { margin: 0; }
 
 .turn-changes { margin: 0 0 1.5rem; border: 1px solid var(--border); border-radius: 0.65rem; overflow: hidden; }
 .changes-label { padding: 0.45rem 0.75rem; color: var(--muted); font-size: 0.78rem; background: var(--pane); }
