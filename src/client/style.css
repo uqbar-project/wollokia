@@ -65,7 +65,7 @@ pre { background: var(--pane); border-radius: 0.5rem; padding: 0.75rem; overflow
 .mermaid-diagram img { display: block; max-width: 100%; height: auto; margin: 0 auto; }
 .mermaid-modes { display: flex; justify-content: end; gap: 0.65rem; margin-bottom: 0.65rem; }
 .mermaid-modes button {
-  border: 0; border-bottom: 1px solid transparent; padding: 0.2rem 0.1rem;
+  border: 0; border-bottom: 1px solid transparent; border-radius: 0; padding: 0.2rem 0.1rem;
   background: transparent; color: var(--muted); font-size: 0.75rem; font-weight: 500;
 }
 .mermaid-modes button:hover { color: var(--ink); }
