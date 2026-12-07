@@ -9,7 +9,7 @@ export function AssistantReply({ text, canCollapse, streaming }) {
     /^\s*pregunta(?: \([^\n)]*\))?:\s*[^\n]+?\s+respuesta(?: del estudiante)?:\s*[^\n]+?(?:[.!?](?=\s+[A-ZÁÉÍÓÚÑ])|(?=\n|$))/i
   );
   const collapsed = recap || inline;
-  const markdown = content => <MarkdownContent streaming={streaming}>{content}</MarkdownContent>;
+  const markdown = content => <MarkdownContent streaming={streaming} highlightInline>{content}</MarkdownContent>;
   return collapsed ? <>
     <details className="question-recap">
       <summary>Preguntas y respuestas del turno</summary>
