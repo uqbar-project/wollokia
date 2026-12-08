@@ -1,4 +1,5 @@
 import { appAgentHeading } from './agent-config.mjs';
+import { observeOpenCodeTurn } from './turn-stream.ts';
 
 function turnUsage(messages, turnId) {
   const steps = new Map();
@@ -56,6 +57,17 @@ function conversationParts({ info, parts }) {
   });
 }
 
+function openQuestion(pending) {
+  const [question] = pending?.questions ?? [];
+  if (pending?.questions.length !== 1 || question.options.length !== 0 || question.custom === false) {
+    return null;
+  }
+  return {
+    id: pending.id, text: question.question,
+    ...(pending.tool?.callID ? { callId: pending.tool.callID } : {}),
+  };
+}
+
 export function openCode({ origin, directory, authorization, model, request = fetch }) {
   const endpoint = new URL(origin);
   if (endpoint.protocol !== 'http:' || endpoint.hostname !== '127.0.0.1') {
@@ -83,6 +95,34 @@ export function openCode({ origin, directory, authorization, model, request = fe
     return text ? JSON.parse(text) : null;
   }
 
+  async function subscribe(session, signal, onEvent) {
+    const response = await request(address('/event'), {
+      headers: { accept: 'text/event-stream', ...(authorization ? { authorization } : {}) },
+      signal,
+    });
+    if (!response.ok || !response.body) throw new Error('OpenCode no pudo abrir el stream.');
+    const closed = (async () => {
+      let buffer = '';
+      const decoder = new TextDecoder();
+      for await (const chunk of response.body) {
+        buffer += decoder.decode(chunk, { stream: true });
+        for (let boundary; (boundary = /\r?\n\r?\n/.exec(buffer));) {
+          const frame = buffer.slice(0, boundary.index);
+          buffer = buffer.slice(boundary.index + boundary[0].length);
+          const data = frame.split(/\r?\n/).filter(line => line.startsWith('data:'))
+            .map(line => line.slice(5).trimStart()).join('\n');
+          if (!data) continue;
+          const event = JSON.parse(data);
+          const properties = event.properties;
+          if ((properties?.sessionID ?? properties?.part?.sessionID ?? properties?.info?.sessionID) === session) {
+            onEvent(event);
+          }
+        }
+      }
+    })();
+    return { closed };
+  }
+
   return {
     async readUsage(session) {
       const [catalog, messages] = await Promise.all([
@@ -98,33 +138,7 @@ export function openCode({ origin, directory, authorization, model, request = fe
         : current && { usedTokens: current.usedTokens, limitTokens: null };
       return { provider, model: modelId, context, quotas: null };
     },
-    async subscribe(session, signal, onEvent) {
-      const response = await request(address('/event'), {
-        headers: { accept: 'text/event-stream', ...(authorization ? { authorization } : {}) },
-        signal,
-      });
-      if (!response.ok || !response.body) throw new Error('OpenCode no pudo abrir el stream.');
-      const closed = (async () => {
-        let buffer = '';
-        const decoder = new TextDecoder();
-        for await (const chunk of response.body) {
-          buffer += decoder.decode(chunk, { stream: true });
-          for (let boundary; (boundary = /\r?\n\r?\n/.exec(buffer));) {
-            const frame = buffer.slice(0, boundary.index);
-            buffer = buffer.slice(boundary.index + boundary[0].length);
-            const data = frame.split(/\r?\n/).filter(line => line.startsWith('data:'))
-              .map(line => line.slice(5).trimStart()).join('\n');
-            if (!data) continue;
-            const event = JSON.parse(data);
-            const properties = event.properties;
-            if ((properties?.sessionID ?? properties?.part?.sessionID ?? properties?.info?.sessionID) === session) {
-              onEvent(event);
-            }
-          }
-        }
-      })();
-      return { closed };
-    },
+    observeTurn: (session, signal, onUpdate) => observeOpenCodeTurn(subscribe, session, signal, onUpdate),
     async check() {
       const agents = await call('/agent');
       const agent = agents.find(candidate => candidate.name === 'estudiante');
@@ -146,14 +160,18 @@ export function openCode({ origin, directory, authorization, model, request = fe
       ]);
       const user = messages.findLast(({ info }) => info.role === 'user');
       const assistant = messages.findLast(({ info }) => info.role === 'assistant' && info.parentID === user?.info.id);
+      const pending = questions.find(question => question.sessionID === session);
+      const question = openQuestion(pending);
       return {
         turnId: user?.info.id,
         usage: turnUsage(messages, user?.info.id),
         finished: Boolean(assistant?.info.error || (assistant?.info.time?.completed &&
           assistant.info.finish && assistant.info.finish !== 'tool-calls')),
         messages: messages.flatMap(conversationParts),
-        error: messages.at(-1)?.info.error ? 'OpenCode no pudo completar el turno.' : '',
-        question: questions.find(question => question.sessionID === session),
+        error: pending && !question ? 'OpenCode pidió una interacción que esta versión no admite.' :
+          messages.at(-1)?.info.error ? 'OpenCode no pudo completar el turno.' : '',
+        question,
+        pendingQuestionId: pending?.id,
         busy: ['busy', 'retry'].includes(statuses[session]?.type),
       };
     },
@@ -161,8 +179,7 @@ export function openCode({ origin, directory, authorization, model, request = fe
       const questions = await call('/question');
       const pending = questions.find(question => question.id === questionId && question.sessionID === session);
       if (!pending) throw new Error('La pregunta ya no está pendiente.');
-      const [question] = pending.questions;
-      if (pending.questions.length !== 1 || question.options.length !== 0 || question.custom === false) {
+      if (!openQuestion(pending)) {
         throw new Error('Esta versión de WollokIA sólo admite una pregunta abierta.');
       }
       if (await call(`/question/${questionId}/reply`, { answers: [[answer]] }) !== true) {

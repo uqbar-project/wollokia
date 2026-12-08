@@ -1,15 +1,14 @@
-import type { ModelResourceUsage } from '@ontahi/core/runtime/contracts';
 import { projectResourceEvidence } from '@ontahi/core/runtime/server';
-import { defineTaskExecution, defineTaskExecutionStep, type TaskContext } from '@ontahi/core/runtime/server/tasks';
+import { defineTaskExecution, defineTaskExecutionStep, type TaskExecutionStepContext } from '@ontahi/core/runtime/server/tasks';
 import { Effect } from 'effect';
+import type { AssistantQuestion, AssistantTurnProgress } from './assistant-turn.ts';
 import type { createConversation } from './service.mjs';
 
 type Input = { text: string };
 type State = { step: 'send' | 'respond' };
-type Progress = { phase: string; messages: unknown[]; usage?: ModelResourceUsage[] };
 
-const runRef = ({ taskId, runId }: TaskContext) => ({ taskId, runId });
-const reportProgress = (context: TaskContext, signal: AbortSignal) => ({ phase, messages, usage }: Progress) => {
+const runRef = ({ taskId, runId }: TaskExecutionStepContext) => ({ taskId, runId });
+const reportProgress = (context: TaskExecutionStepContext, signal: AbortSignal) => ({ phase, messages, usage }: AssistantTurnProgress) => {
   const resourceEvidence = projectResourceEvidence(usage ?? [], 'summary');
   return Effect.runPromise(context.progress({
     phase, message: JSON.stringify(messages),
@@ -17,7 +16,7 @@ const reportProgress = (context: TaskContext, signal: AbortSignal) => ({ phase, 
   }), { signal });
 };
 
-const next = (question: { id: string; text: string } | null) => question
+const next = (question: AssistantQuestion | null) => question
   ? {
     kind: 'interaction' as const,
     state: { step: 'respond' as const },
