@@ -3,7 +3,7 @@ import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import test from 'node:test';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -12,15 +12,17 @@ import { openCode } from './opencode/client.mjs';
 import { appAgentHeading } from './opencode/agent-config.mjs';
 import { createWollokia } from './app.mjs';
 import { snapshotId } from './workspace.mjs';
-import { localState } from './conversation/local-state.mjs';
 
-test('observes partial output, answers an open question in the same run, and persists history', async t => {
+async function exerciseConversation(t, { losePendingQuestion = false } = {}) {
   const model = { providerID: 'opencode', modelID: 'big-pickle' };
   const metered = (id, input, output) => ({
     id, type: 'step-finish', tokens: { input, output, total: input + output },
   });
   const beforeQuestion = metered('step_before', 120, 30);
   let pending = false;
+  let engineOnline = true;
+  let engineHistory = true;
+  let engineStoppedWaiting = false;
   let prompts = 0;
   let replies = 0;
   let runs = 0;
@@ -34,6 +36,7 @@ test('observes partial output, answers an open question in the same run, and per
     directory: '/tmp/fake-wollokia',
     model,
     async request(url, options) {
+      if (!engineOnline) throw new Error('OpenCode no está disponible.');
       const json = value => Response.json(value);
       assert.equal(url.searchParams.get('directory'), '/tmp/fake-wollokia');
       switch (url.pathname) {
@@ -55,7 +58,7 @@ test('observes partial output, answers an open question in the same run, and per
           emit('message.part.updated', { part: { id: 'part_preview', type: 'text', text: '' } });
           emit('message.part.delta', { partID: 'part_preview', field: 'text', delta: 'Voy a' });
           return new Response(null, { status: 204 });
-        case '/session/ses_fixture/message': return json(prompts ? [
+        case '/session/ses_fixture/message': return json(prompts && engineHistory ? [
           { info: { id: 'msg_user', role: 'user' }, parts: [
             { id: 'part_user', type: 'text', text: 'Agregá una clase vacía.' },
           ] },
@@ -76,7 +79,7 @@ test('observes partial output, answers an open question in the same run, and per
           }, parts: [beforeQuestion, metered('step_after', 75, 25),
             { id: 'part_assistant', type: 'text', text: 'Agregué la clase.' }] }] : []),
         ] : []);
-        case '/session/status': return json(prompts && !replies ? { ses_fixture: { type: 'busy' } } : {});
+        case '/session/status': return json(prompts && !replies && !engineStoppedWaiting ? { ses_fixture: { type: 'busy' } } : {});
         case '/question': return json(pending ? [{
           id: 'que_fixture', sessionID: 'ses_fixture',
           tool: { callID: 'call_fixture' },
@@ -106,14 +109,20 @@ test('observes partial output, answers an open question in the same run, and per
   };
   const directory = await mkdtemp(path.join(tmpdir(), 'wollokia-persistence-test-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
+  const legacyPath = path.join(directory, 'conversation.json');
+  const legacy = JSON.stringify({ session: 'legacy', diffs: [['legacy', []]] });
+  await writeFile(legacyPath, legacy);
   let database;
-  t.after(() => database?.close());
+  let graphDatabase;
+  t.after(() => { database?.close(); graphDatabase?.close(); });
   const mount = async (devtools = false) => {
     server.removeAllListeners('request');
     database?.close();
+    graphDatabase?.close();
+    graphDatabase = new DatabaseSync(path.join(directory, 'conversation.sqlite'));
     database = new DatabaseSync(path.join(directory, 'tasks.sqlite'));
-    const app = createWollokia({
-      agent, origin, workspace, storage: await localState(directory), devtools,
+    const app = await createWollokia({
+      agent, origin, workspace, graphDatabase, devtools,
       taskStorage: createSqliteTaskStorage({ database }),
     });
     server.on('request', app);
@@ -149,6 +158,8 @@ test('observes partial output, answers an open question in the same run, and per
   }
   const empty = await invoke('inspect');
   assert.equal(empty.ok, true, JSON.stringify(empty));
+  assert.deepEqual(empty.value.messages, []);
+  assert.deepEqual(empty.value.diffs, {});
   assert.deepEqual((await invoke('readUsage')).value, {
     provider: 'opencode', model: 'big-pickle',
     context: { limitTokens: 200_000, usedTokens: null }, quotas: null,
@@ -183,6 +194,21 @@ test('observes partial output, answers an open question in the same run, and per
   await mount(true);
   assert.equal((await inspectRun()).status, 'waiting');
   assert.deepEqual((await invoke('inspect')).value.run, run);
+  if (losePendingQuestion) {
+    pending = false;
+    engineStoppedWaiting = true;
+    const stopped = (await invoke('inspect')).value;
+    assert.equal(stopped.question, null);
+    assert.equal(stopped.busy, false);
+    assert.equal(stopped.lastRun.runId, runId);
+    assert.match(stopped.error, /se interrumpió/);
+    assert.deepEqual(stopped.messages, first.messages);
+    assert.equal((await invoke('answer', { questionId: first.question.id, text: 'PedidoSpike' })).ok, false);
+    assert.equal(replies, 0);
+    await mount();
+    assert.match((await invoke('inspect')).value.error, /se interrumpió/);
+    return;
+  }
   assert.deepEqual((await invoke('inspect')).value.question, first.question);
   const answer = { questionId: first.question.id, text: 'PedidoSpike' };
   assert.equal((await invoke('answer', answer)).ok, true);
@@ -204,6 +230,10 @@ test('observes partial output, answers an open question in the same run, and per
     ['user', 'msg_user', 'PedidoSpike'],
     ['assistant', 'msg_user', 'Agregué la clase.'],
   ]);
+  const persistedMessages = graphDatabase.prepare(
+    'SELECT id FROM messages WHERE conversation_id = ? ORDER BY position',
+  ).all('local');
+  assert.deepEqual(persistedMessages.map(row => row.id), complete.messages.map(message => message.id));
   assert.deepEqual(complete.messages.slice(1, 3).map(message => message.callId), ['call_fixture', 'call_fixture']);
   assert.equal(complete.diffs.msg_user.length, 1);
   assert.match(complete.diffs.msg_user[0].patch, /^\+class PedidoSpike/m);
@@ -219,9 +249,24 @@ test('observes partial output, answers an open question in the same run, and per
   assert.equal((await invoke('inspect')).value.testResult.output, 'OK');
   assert.deepEqual((await invoke('inspect')).value.diffs, complete.diffs);
   assert.deepEqual((await invoke('inspect')).value.messages, complete.messages);
+  engineOnline = false;
+  await mount();
+  const offline = (await invoke('inspect')).value;
+  assert.match(offline.error, /no está disponible/i);
+  assert.deepEqual(offline.messages, complete.messages);
+  assert.deepEqual(offline.diffs, complete.diffs);
+  assert.equal(offline.testResult.output, 'OK');
+
+  engineOnline = true;
+  engineHistory = false;
+  assert.deepEqual((await invoke('inspect')).value.messages, complete.messages);
+  assert.equal(await readFile(legacyPath, 'utf8'), legacy);
   files = new Map([['solucion.wlk', '// cambio posterior\n']]);
   assert.equal((await invoke('inspect')).value.testResult.stale, true);
   assert.deepEqual((await invoke('inspect')).value.diffs, complete.diffs);
   assert.equal(prompts, 1);
   assert.equal(replies, 1);
-});
+}
+test('observes partial output, answers an open question in the same run, and persists history', exerciseConversation);
+test('restores the history and refuses a stale answer when OpenCode loses its pending question', t =>
+  exerciseConversation(t, { losePendingQuestion: true }));

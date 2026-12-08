@@ -11,7 +11,15 @@ export function conversationEntity(
 ) {
   return entity({
     name: 'Conversation',
-    fields: { id: field.id() },
+    fields: {
+      id: field.id(),
+      session: field.nullable(field.string()),
+      activeTurn: field.nullable(field.json()),
+      lastRun: field.nullable(field.json()),
+      testResult: field.nullable(field.json()),
+      diffs: field.json(),
+      interrupted: field.boolean(),
+    },
     domainOperationDefaults: { authority: 'server', exposure: 'bridge' },
     operations: ({ operation }) => ({
       inspect: operation({

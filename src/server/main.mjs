@@ -1,11 +1,10 @@
-import { realpath, stat } from 'node:fs/promises';
+import { mkdir, realpath, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import { createSqliteTaskStorage } from '@ontahi/sqlite/tasks';
 import { createWollokia } from './app.mjs';
-import { localState } from './conversation/local-state.mjs';
 import { openCode } from './opencode/client.mjs';
 import { openCodeModel } from './opencode/model.mjs';
 import { wollokWorkspace } from './workspace.mjs';
@@ -26,15 +25,16 @@ async function main() {
   });
   await agent.check();
   const stateDirectory = process.env.WOLLOKIA_STATE_DIR;
-  const storage = stateDirectory ? await localState(stateDirectory) : undefined;
+  if (stateDirectory) await mkdir(stateDirectory, { recursive: true, mode: 0o700 });
+  const graphDatabase = new DatabaseSync(stateDirectory ? path.join(stateDirectory, 'conversation.sqlite') : ':memory:');
   const database = new DatabaseSync(stateDirectory ? path.join(stateDirectory, 'tasks.sqlite') : ':memory:');
   database.exec('PRAGMA busy_timeout = 5000');
   const server = createServer();
   const vite = process.env.WOLLOKIA_WATCH === '1'
     ? await import('./watch.mjs').then(({ watchFrontend }) => watchFrontend(server))
     : undefined;
-  const app = createWollokia({
-    agent, origin, workspace: wollokWorkspace(directory), storage,
+  const app = await createWollokia({
+    agent, origin, workspace: wollokWorkspace(directory), graphDatabase,
     devtools: process.env.WOLLOKIA_DEVTOOLS === '1',
     frontend: vite?.middlewares,
     taskStorage: createSqliteTaskStorage({ database }),

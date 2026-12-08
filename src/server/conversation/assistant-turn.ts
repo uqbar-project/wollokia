@@ -52,7 +52,7 @@ type TurnInput =
 type AssistantTurnOptions = {
   engine: AssistantTurnEngine;
   session: string;
-  turn: { previous?: string; recovered?: boolean };
+  turn: { previous?: string | null; recovered?: boolean };
   input: TurnInput;
   inspect: () => Promise<AssistantTurnSnapshot>;
   isActive: () => boolean;
@@ -63,7 +63,7 @@ type AssistantTurnOptions = {
 
 function progressFor(
   state: AssistantTurnSnapshot,
-  previous: string | undefined,
+  previous: string | null | undefined,
   parts: ReadonlyMap<string, AssistantTextPart>,
 ): AssistantTurnProgress {
   const current = state.messages.at(-1)?.turnId;

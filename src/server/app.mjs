@@ -1,14 +1,17 @@
 import { fileURLToPath } from 'node:url';
-import { createInMemoryDataGraphStorage } from '@ontahi/core';
 import { createApplicationRuntimeProtocol, inProcessTasks, ontahi } from '@ontahi/core/runtime/server';
 import { ontahiExpress } from '@ontahi/runtime-express';
 import { createExpressRuntimeProtocolWebSocketServer } from '@ontahi/runtime-express/runtime-protocol';
 import express from 'express';
 import { createConversation } from './conversation/service.mjs';
+import { conversationGraph, conversationStore } from './conversation/sqlite-store.mjs';
+import { Message } from './entities/message.ts';
 import { conversationEntity } from './entities/conversation.ts';
 
-export function createWollokia({ agent, origin, workspace, storage, taskStorage, devtools = false, frontend }) {
+export async function createWollokia({ agent, origin, workspace, graphDatabase, taskStorage, devtools = false, frontend }) {
   const principal = { kind: 'user', subject: 'wollokia-local' };
+  const graph = conversationGraph(graphDatabase);
+  const storage = conversationStore(graph, () => Conversation);
   const conversation = createConversation({
     agent, workspace, storage,
     getRun: run => application.getTaskSnapshot(run),
@@ -16,10 +19,12 @@ export function createWollokia({ agent, origin, workspace, storage, taskStorage,
       actor: { kind: principal.kind, id: principal.subject },
     }),
   });
+  const Conversation = conversationEntity(conversation, workspace);
   const application = ontahi({
-    storage: createInMemoryDataGraphStorage(), entities: [conversationEntity(conversation, workspace)],
+    storage: graph, entities: [Conversation, Message],
     tasks: inProcessTasks({ storage: taskStorage }),
   });
+  await conversation.load();
   const receiver = createApplicationRuntimeProtocol({ application, policies: [] });
   const app = express();
   app.disable('x-powered-by');

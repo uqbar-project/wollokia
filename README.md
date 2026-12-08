@@ -29,16 +29,27 @@ El clon aporta el enunciado, el código y los tests. No hace falta copiar un
 adapter ni modificar su configuración.
 
 Al volver a ejecutar la app con el mismo clon se recuperan la conversación,
-los diffs y la última corrida de tests. En `.local-state/`, OpenCode guarda
-los mensajes en `opencode.sqlite`. Wollok.ia guarda en `conversation.json`
-el ID de sesión, los diffs, el resultado de tests y la referencia del turno activo.
-Ontahí guarda la ejecución y su checkpoint en `tasks.sqlite`.
+los diffs y la última corrida de tests. En `.local-state/`, Wollok.ia guarda
+la sesión, los mensajes ordenados, los diffs y los resultados de tests en
+`conversation.sqlite` mediante el Data Graph de Ontahí. La ejecución del turno
+y su pregunta pendiente se guardan en `tasks.sqlite`. OpenCode mantiene su
+transcript privado en `opencode.sqlite`.
 
-Para probar la reanudación, dejá una pregunta abierta y ejecutá desde otra
-terminal el comando `kill -HUP` con el PID que imprime el launcher. Reinicia
-Express y conserva el proceso de OpenCode. Volvé al navegador para responder
-en el mismo turno. Si también se apaga OpenCode, se conserva el historial y la
-pregunta pendiente puede perderse, porque OpenCode espera la respuesta en memoria.
+Este cambio inicia una conversación nueva. El `conversation.json` de versiones
+anteriores, su historial, sus diffs y sus preguntas pendientes quedan fuera de
+la nueva sesión. Los archivos del ejercicio siguen en el clon.
+
+Para probar la reanudación y el diff con un turno nuevo:
+
+1. Pedí «Agregá una clase vacía y preguntame el nombre antes de editar». Confirmá
+   que la pregunta esté visible y que `solucion.wlk` todavía no haya cambiado.
+2. Ejecutá `kill -HUP <PID>` con el PID que imprime el launcher. Express se reinicia
+   y OpenCode sigue corriendo. Volvé al navegador y respondé la pregunta recuperada.
+3. Confirmá que la pregunta, tu respuesta y el diff de `solucion.wlk` queden en ese
+   mismo turno. Volvé a cargar la app y comprobá que el historial y el diff sigan visibles.
+
+Si OpenCode pierde la espera, el historial y los diffs ya guardados siguen visibles
+y la app indica que el turno se interrumpió.
 
 El agente puede editar y commitear en el clon del ejercicio. La app corre en
 tu máquina y usa `opencode/big-pickle` por defecto para procesar los mensajes y
