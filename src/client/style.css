@@ -216,3 +216,22 @@ a { color: var(--accent); }
 }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
 .ontahi-devtools > button[aria-label="Open Ontahí Devtools"] { bottom: 3rem !important; }
+
+.model-context { position: relative; }
+.context-ring {
+  display: grid; place-items: center; width: 2rem; height: 2rem;
+  border-radius: 50%; color: var(--muted);
+}
+.context-track { stroke: var(--border); }
+.context-ring:hover, .context-ring:focus-visible { color: var(--accent); }
+.context-ring:focus-visible { outline: 1px solid currentColor; outline-offset: 1px; }
+.context-tooltip {
+  position: absolute; z-index: 2; inset-inline-end: 0; bottom: 100%;
+  visibility: hidden; min-width: max-content;
+  padding: 0.65rem 0.8rem; border: 1px solid var(--border); border-radius: 0.65rem;
+  background: var(--pane); color: var(--muted); box-shadow: 0 4px 16px #0002;
+  font-size: 0.78rem; line-height: 1.5; font-variant-numeric: tabular-nums;
+}
+.model-context:hover .context-tooltip, .model-context:focus-within .context-tooltip { visibility: visible; }
+.context-tooltip-heading { display: flex; justify-content: space-between; gap: 1rem; color: var(--ink); }
+.context-model { margin-top: 0.2rem; font-size: 0.72rem; }

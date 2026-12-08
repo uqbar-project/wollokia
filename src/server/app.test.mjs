@@ -40,6 +40,9 @@ test('observes partial output, answers an open question in the same run, and per
         case '/agent': return json([{ name: 'estudiante', prompt: appAgentHeading, permission: [
           { permission: 'question', pattern: '*', action: 'allow' },
         ] }]);
+        case '/provider': return json({ all: [{ id: 'opencode', models: {
+          'big-pickle': { limit: { context: 200_000 } },
+        } }] });
         case '/session': return json({ id: 'ses_fixture' });
         case '/event':
           return new Response(new ReadableStream({ start(controller) {
@@ -146,6 +149,10 @@ test('observes partial output, answers an open question in the same run, and per
   }
   const empty = await invoke('inspect');
   assert.equal(empty.ok, true, JSON.stringify(empty));
+  assert.deepEqual((await invoke('readUsage')).value, {
+    provider: 'opencode', model: 'big-pickle',
+    context: { limitTokens: 200_000, usedTokens: null }, quotas: null,
+  });
   const accepted = await invoke('send', { text: 'Agregá una clase vacía.' });
   assert.equal(accepted.ok, true, JSON.stringify(accepted));
   const { taskId, runId } = accepted.value;
@@ -181,6 +188,9 @@ test('observes partial output, answers an open question in the same run, and per
   assert.equal(usage(finished).inputTokens, 195);
   assert.equal(usage(finished).outputTokens, 55);
   const complete = (await invoke('inspect')).value;
+  assert.deepEqual((await invoke('readUsage')).value.context, {
+    usedTokens: 100, limitTokens: 200_000,
+  });
   assert.equal(complete.question, null);
   assert.equal(complete.busy, false);
   assert.deepEqual(complete.messages.map(({ role, turnId, text }) => [role, turnId, text]), [

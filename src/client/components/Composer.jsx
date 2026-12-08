@@ -76,7 +76,7 @@ function submitOnShortcut(event) {
   if (button && !button.disabled) form.requestSubmit(button);
 }
 
-export function Composer({ replying, value, onChange, onSubmit, disabled }) {
+export function Composer({ replying, value, onChange, onSubmit, disabled, contextIndicator }) {
   const maxLength = replying ? 500 : 8000;
   const field = replying ? 'answer' : 'message';
   const speech = useSpeechInput(value, onChange, maxLength);
@@ -86,7 +86,7 @@ export function Composer({ replying, value, onChange, onSubmit, disabled }) {
 
   return (
     <div className="composer">
-      <form onKeyDown={submitOnShortcut} onSubmit={event => {
+      <form noValidate onKeyDown={submitOnShortcut} onSubmit={event => {
         event.preventDefault();
         if (!disabled && !speech.listening && value.trim()) onSubmit(event);
       }}>
@@ -96,6 +96,7 @@ export function Composer({ replying, value, onChange, onSubmit, disabled }) {
           value={value} onChange={event => onChange(event.target.value)} maxLength={maxLength}
           readOnly={speech.listening} required />
         <div className="composer-actions">
+          {contextIndicator}
           <button className="dictate" type="button" aria-label={micLabel} title={micLabel}
             aria-pressed={speech.listening} disabled={!speech.supported || (disabled && !speech.listening)}
             onClick={speech.toggle}>

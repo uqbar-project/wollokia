@@ -6,6 +6,7 @@ import { Composer } from './components/Composer.jsx';
 import { MarkdownContent } from './components/MarkdownContent.jsx';
 import { TestResults, testLabels } from './components/TestResults.jsx';
 import { TurnDiff } from './components/TurnDiff.jsx';
+import { ModelContext } from './components/ModelContext.jsx';
 import { WorkingIndicator } from './components/WorkingIndicator.jsx';
 
 export function App({ invoke, observe, restore }) {
@@ -256,6 +257,8 @@ export function App({ invoke, observe, restore }) {
       {(error || state?.error) && <p role="alert">{error || state.error}</p>}
       </div>
       <Composer key={pendingQuestion?.id ?? 'message'} replying={Boolean(pendingQuestion)}
+        contextIndicator={<ModelContext invoke={invoke} revision={state?.lastRun?.runId}
+          questionId={pendingQuestion?.id} />}
         value={pendingQuestion ? answer : text} onChange={pendingQuestion ? setAnswer : setText}
         disabled={working || offline || (!pendingQuestion && (!state || state.busy || startingRun || testing))}
         onSubmit={event => pendingQuestion
