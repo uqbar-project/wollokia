@@ -264,5 +264,5 @@ export function createConversation({ agent, workspace, storage, getRun, respondT
     return null;
   }
 
-  return { inspectForClient, send, resume, answer, runTests };
+  return { inspectForClient, send, resume, answer, runTests, readUsage: () => agent.readUsage(session) };
 }

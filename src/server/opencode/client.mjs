@@ -18,6 +18,20 @@ function turnUsage(messages, turnId) {
   return [...steps.values()];
 }
 
+function latestContext(messages) {
+  for (const { info, parts } of [...messages].reverse()) {
+    if (info.role !== 'assistant' || !info.providerID || !info.modelID) continue;
+    const step = parts.findLast(part => part.type === 'step-finish' && part.tokens);
+    if (!step) continue;
+    const { total } = step.tokens;
+    if (Number.isFinite(total) && total >= 0) {
+      return { provider: info.providerID, model: info.modelID, usedTokens: total };
+    }
+    return null;
+  }
+  return null;
+}
+
 function conversationParts({ info, parts }) {
   const turnId = info.parentID ?? info.id;
   return parts.flatMap(part => {
@@ -70,6 +84,20 @@ export function openCode({ origin, directory, authorization, model, request = fe
   }
 
   return {
+    async readUsage(session) {
+      const [catalog, messages] = await Promise.all([
+        call('/provider'),
+        session ? call(`/session/${session}/message`) : [],
+      ]);
+      const current = latestContext(messages);
+      const provider = current?.provider ?? model.providerID;
+      const modelId = current?.model ?? model.modelID;
+      const limitTokens = catalog.all.find(item => item.id === provider)?.models[modelId]?.limit?.context;
+      const context = Number.isFinite(limitTokens) && limitTokens > 0
+        ? { limitTokens, usedTokens: current?.usedTokens ?? null }
+        : current && { usedTokens: current.usedTokens, limitTokens: null };
+      return { provider, model: modelId, context, quotas: null };
+    },
     async subscribe(session, signal, onEvent) {
       const response = await request(address('/event'), {
         headers: { accept: 'text/event-stream', ...(authorization ? { authorization } : {}) },

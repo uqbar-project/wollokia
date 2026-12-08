@@ -18,6 +18,10 @@ export function conversationEntity(
         output: schema.json(),
         run: () => Effect.promise(conversation.inspectForClient),
       }),
+      readUsage: operation({
+        output: schema.json(),
+        run: () => Effect.promise(() => conversation.readUsage()),
+      }),
       send: operation({
         input: schema.object({ text: schema.nonEmptyString() }),
         durable: {
