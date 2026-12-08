@@ -1,6 +1,19 @@
-import { setTimeout as delay } from 'node:timers/promises';
 import { accumulateTestResult, changesBetween, snapshotId } from '../workspace.mjs';
+import { runAssistantTurn } from './assistant-turn.ts';
 
+/**
+ * @param {{
+ *   agent: import('./assistant-turn.ts').AssistantTurnEngine & {
+ *     check(): Promise<void>;
+ *     create(): Promise<{ id: string }>;
+ *     readUsage(session?: string): Promise<unknown>;
+ *   };
+ *   workspace: ReturnType<typeof import('../workspace.mjs').wollokWorkspace>;
+ *   storage?: Awaited<ReturnType<typeof import('./local-state.mjs').localState>>;
+ *   getRun: (run: import('@ontahi/core/runtime/contracts').TaskRunIdentity) => Promise<import('@ontahi/core/runtime/contracts').TaskSnapshot>;
+ *   respondToRun: (run: import('@ontahi/core/runtime/contracts').TaskRunIdentity, response: { interactionId: string; value: string }) => Promise<unknown>;
+ * }} options
+ */
 export function createConversation({ agent, workspace, storage, getRun, respondToRun }) {
   const saved = storage?.data ?? {};
   let session = saved.session;
@@ -46,7 +59,7 @@ export function createConversation({ agent, workspace, storage, getRun, respondT
   async function inspect() {
     const observedTurn = activeTurn;
     const state = session ? await agent.snapshot(session) : blank;
-    if (activeTurn && activeTurn === observedTurn && !state.busy && !state.question &&
+    if (activeTurn && activeTurn === observedTurn && !state.busy && !state.pendingQuestionId &&
         ((state.finished && state.turnId && state.turnId !== activeTurn.previous) || activeTurn.recovered)) {
       const turn = activeTurn;
       const after = await workspace.snapshot();
@@ -74,23 +87,16 @@ export function createConversation({ agent, workspace, storage, getRun, respondT
       interrupted = true;
       await persist();
     }
-    const pending = state.question;
-    const question = pending?.questions[0];
-    const open = pending?.questions.length === 1 && question.options.length === 0 && question.custom !== false;
     const revision = testResult ? snapshotId(await workspace.snapshot()) : null;
     return {
       messages: state.messages,
       turnId: state.turnId,
       usage: state.usage,
       lastRun: lastRun ?? null,
-      error: pending && !open ? 'OpenCode pidió una interacción que esta versión no admite.' :
-        state.error || (interrupted ? 'El turno se interrumpió. Podés seguir con un nuevo mensaje.' : ''),
-      busy: state.busy || Boolean(pending || activeTurn),
+      error: state.error || (interrupted ? 'El turno se interrumpió. Podés seguir con un nuevo mensaje.' : ''),
+      busy: state.busy || Boolean(state.pendingQuestionId || activeTurn),
       run: activeTurn?.run ?? null,
-      question: open ? {
-        id: pending.id, text: question.question,
-        ...(pending.tool?.callID ? { callId: pending.tool.callID } : {}),
-      } : null,
+      question: state.question,
       diffs: Object.fromEntries(diffs),
       testing: Boolean(testRun),
       testRun,
@@ -115,111 +121,15 @@ export function createConversation({ agent, workspace, storage, getRun, respondT
     return turn;
   }
 
-  async function streamTurn(turn, { text, response }, reportProgress, signal) {
-    const controller = new AbortController();
-    const streamSignal = AbortSignal.any([controller.signal, signal]);
-    const parts = new Map();
-    let changed = false;
-    let refresh = true;
-    let sent = !text;
-    try {
-      try {
-        const connectTimeout = setTimeout(() => controller.abort(), 3000);
-        try {
-          const stream = await agent.subscribe(session, streamSignal, ({ type, properties }) => {
-            if (type === 'message.part.updated') {
-              const { part } = properties;
-              if (part.type === 'text' && !part.synthetic && !part.ignored) {
-                parts.set(part.id, { text: part.text, streamed: parts.get(part.id)?.streamed ?? false });
-                changed = true;
-              } else if (parts.delete(part.id)) changed = true;
-            } else if (type === 'message.part.delta' && properties.field === 'text') {
-              const part = parts.get(properties.partID);
-              if (part) {
-                part.text += properties.delta;
-                part.streamed = true;
-                changed = true;
-              }
-            } else if (type === 'message.part.removed') {
-              if (parts.delete(properties.partID)) changed = true;
-            } else if (type.startsWith('question.') || type.startsWith('session.')) {
-              refresh = true;
-            }
-          });
-          void stream.closed.catch(() => {});
-        } finally {
-          clearTimeout(connectTimeout);
-        }
-      } catch {
-        // The session snapshot can still finish the run if its event stream is unavailable.
-      }
-      signal.throwIfAborted();
-      if (text) {
-        await agent.send(session, text);
-        sent = true;
-      }
-      if (response) {
-        const { question } = await agent.snapshot(session);
-        if (question?.id === response.interactionId) {
-          turn.recovered = false;
-          await agent.answer(session, response.interactionId, response.value);
-        }
-      }
-      let state;
-      let nextRefresh = 0;
-      let lastProgress;
-      while (activeTurn === turn && !signal.aborted) {
-        if (refresh || Date.now() >= nextRefresh) {
-          refresh = false;
-          state = await inspect();
-          nextRefresh = Date.now() + 500;
-          changed = true;
-        }
-        if (changed && activeTurn === turn) {
-          changed = false;
-          const currentTurn = state.messages.at(-1)?.turnId;
-          const messages = currentTurn && currentTurn !== turn.previous
-            ? state.messages.filter(message => message.turnId === currentTurn) : [];
-          const present = new Set(messages.map(message => message.id));
-          const streamed = [...parts].filter(([id, part]) => part.streamed && !present.has(id));
-          const progress = {
-            phase: state.question ? 'question' : 'responding',
-            usage: state.turnId !== turn.previous ? state.usage : undefined,
-            messages: messages.map(message => parts.get(message.id)?.streamed && message.role === 'assistant'
-              ? { ...message, text: parts.get(message.id).text } : message),
-          };
-          if (currentTurn !== turn.previous && currentTurn) {
-            progress.messages.push(...streamed.map(([id, part]) =>
-              ({ id, role: 'assistant', text: part.text, turnId: currentTurn })));
-          }
-          const serialized = JSON.stringify(progress);
-          if (lastProgress !== serialized) {
-            await reportProgress(progress);
-            lastProgress = serialized;
-          }
-        }
-        if (state.question) return state.question;
-        if (activeTurn === turn) await delay(80, undefined, { signal });
-      }
-      const complete = await inspect();
-      if (complete.turnId && complete.turnId !== turn.previous) {
-        await reportProgress({
-          phase: complete.error ? 'failed' : 'finished',
-          messages: complete.messages.filter(message => message.turnId === complete.turnId),
-          usage: complete.usage,
-        });
-      }
-      if (complete.error) throw new Error(complete.error);
-      return null;
-    } catch (error) {
-      if (activeTurn === turn && !sent) {
+  function streamTurn(turn, input, reportProgress, signal) {
+    return runAssistantTurn({
+      engine: agent, session, turn, input, inspect, reportProgress, signal,
+      isActive: () => activeTurn === turn,
+      onStartFailed: async () => {
         activeTurn = undefined;
         await persist();
-      }
-      throw error;
-    } finally {
-      controller.abort();
-    }
+      },
+    });
   }
 
   const answer = exclusive(async ({ questionId, text }) => {

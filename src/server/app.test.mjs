@@ -156,6 +156,7 @@ test('observes partial output, answers an open question in the same run, and per
   const accepted = await invoke('send', { text: 'Agregá una clase vacía.' });
   assert.equal(accepted.ok, true, JSON.stringify(accepted));
   const { taskId, runId } = accepted.value;
+  assert.equal(taskId, 'Conversation.send');
   const run = { taskId, runId };
   const inspectRun = async () => (await request('durable.operation', { kind: 'inspect', run })).body?.snapshot;
   const partial = await until(inspectRun, snapshot => snapshot?.progress?.message &&
@@ -168,6 +169,10 @@ test('observes partial output, answers an open question in the same run, and per
   pending = true;
   emit('question.asked', {});
   const waiting = await until(inspectRun, snapshot => snapshot?.status === 'waiting');
+  assert.equal(waiting.runId, runId);
+  assert.equal(waiting.interaction?.id, 'que_fixture');
+  assert.equal(waiting.interaction?.kind, 'input');
+  assert.deepEqual(waiting.interaction?.input, { type: 'string' });
   const usage = snapshot => snapshot.progress.resourceEvidence.resources[0];
   assert.equal(usage(waiting).inputTokens, 120);
   assert.equal(usage(waiting).outputTokens, 30);
