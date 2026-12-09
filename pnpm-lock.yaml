@@ -9,20 +9,20 @@ importers:
   .:
     dependencies:
       '@ontahi/core':
-        specifier: 1.0.0-alpha.32
-        version: 1.0.0-alpha.32(@types/node@26.6.11)(typescript@5.5.3)
+        specifier: 1.0.0-alpha.33
+        version: 1.0.0-alpha.33(@types/node@26.6.11)(typescript@5.5.3)
       '@ontahi/devtools':
-        specifier: 1.0.0-alpha.32
-        version: 1.0.0-alpha.32(@tanstack/react-query@5.108.5(@types/react@19.3.3)(react@18.3.1))(@types/node@26.6.11)(@types/react@19.3.3)(react@18.3.1)(typescript@5.5.3)
+        specifier: 1.0.0-alpha.33
+        version: 1.0.0-alpha.33(@tanstack/react-query@5.108.5(@types/react@19.3.3)(react@18.3.1))(@types/node@26.6.11)(@types/react@19.3.3)(react@18.3.1)(typescript@5.5.3)
       '@ontahi/react':
-        specifier: 1.0.0-alpha.32
-        version: 1.0.0-alpha.32(@tanstack/react-query@5.108.5(@types/react@19.3.3)(react@18.3.1))(@types/node@26.6.11)(@types/react@19.3.3)(react@18.3.1)(typescript@5.5.3)
+        specifier: 1.0.0-alpha.33
+        version: 1.0.0-alpha.33(@tanstack/react-query@5.108.5(@types/react@19.3.3)(react@18.3.1))(@types/node@26.6.11)(@types/react@19.3.3)(react@18.3.1)(typescript@5.5.3)
       '@ontahi/runtime-express':
-        specifier: 1.0.0-alpha.32
-        version: 1.0.0-alpha.32(@types/node@26.6.11)(express@4.22.3)(typescript@5.5.3)
+        specifier: 1.0.0-alpha.33
+        version: 1.0.0-alpha.33(@types/node@26.6.11)(express@4.22.3)(typescript@5.5.3)
       '@ontahi/sqlite':
-        specifier: 1.0.0-alpha.32
-        version: 1.0.0-alpha.32(@types/node@26.6.11)(typescript@5.5.3)
+        specifier: 1.0.0-alpha.33
+        version: 1.0.0-alpha.33(@types/node@26.6.11)(typescript@5.5.3)
       '@shikijs/themes':
         specifier: 4.6.0
         version: 4.6.0
@@ -413,12 +413,12 @@ packages:
     resolution: {integrity: sha512-oGB+UxlgWcgQkgwo8GcEGwemoTFt3FIO9ababBmaGwXIoBKZ+GTy0pP185beGg7Llih/NSHSV2XAs1lnznocSg==}
     engines: {node: '>= 8'}
 
-  '@ontahi/core@1.0.0-alpha.32':
-    resolution: {integrity: sha512-uB+TqfiIjfn1SsHxIugOVQhsK/kbOoiQBBHj2X0X4GIjCjhOeIrUhpsj4RCJpcIizt9nlihzXRAqp1UDHEDmCQ==}
+  '@ontahi/core@1.0.0-alpha.33':
+    resolution: {integrity: sha512-4wkRVgjPEwMasRVZUIpstKkx5PGyirZeY3A2TjeYCUf2JDNCRs7adZYVin+335Ua3e9nwJAzTiM47K+64Tfxhg==}
     engines: {node: '>=20.19.0'}
 
-  '@ontahi/devtools@1.0.0-alpha.32':
-    resolution: {integrity: sha512-ntttjasE4PTjHFUSevqo1QOuF4+y/0G83z44S2/Kbr1F84IMOXN3T/nyzSY0EqHjc5qVpZ9f369ll6vPw+h2Sg==}
+  '@ontahi/devtools@1.0.0-alpha.33':
+    resolution: {integrity: sha512-7WQvvg+zNdJ/ysnh1xBZmns7RQMaJhUYwiOoOKNY9TD/8p2jKI/gOmQ+FpOQ1/PXYKdxGoDrEKvm7WQX8QFiYA==}
     engines: {node: '>=20.19.0'}
     peerDependencies:
       '@types/react': ^18.3.0 || ^19.0.0
@@ -427,16 +427,16 @@ packages:
       '@types/react':
         optional: true
 
-  '@ontahi/language-codemirror@1.0.0-alpha.32':
-    resolution: {integrity: sha512-xyy36og4ocr1cTmsfRj67ibpQ9OYWS7J+w3NVh2Yx3GGJRkaIFKgcezB5G3LFjvQRVVqBiV4JGJoiQygXAo2Ew==}
+  '@ontahi/language-codemirror@1.0.0-alpha.33':
+    resolution: {integrity: sha512-mdY+vhO5z2EeZq2YV0iCm1X0MKQcDCpj1efLi/+/zIoHWNgLuaad+JlNE0AlLimgiwHGbwifFC9eImbvmOirUw==}
     engines: {node: '>=20.19.0'}
 
-  '@ontahi/language@1.0.0-alpha.32':
-    resolution: {integrity: sha512-x43qxnS2uI3FA3Z4dDbEs/pnPDVl5qhIbraaCZxdihcbr84SGAzb+viW2IrjbjmJ2yOcutajkasl7c8ZQ+zWAQ==}
+  '@ontahi/language@1.0.0-alpha.33':
+    resolution: {integrity: sha512-IekDbZq2g1k9qTWi+XijoEpBIXniShI4dg8uepxffCoQo1OQJ+ZtfesNsqw949kIfnboQyp5Mpppt87/XRlrvQ==}
     engines: {node: '>=20.19.0'}
 
-  '@ontahi/react@1.0.0-alpha.32':
-    resolution: {integrity: sha512-HN3Ur6+4dYHvNoC7ZIaOw6c2Zj7DDUVtgyrnbyflXzoku3a8WpLPn3tMmCH6Y/F7ghpPdJ0MW+COOsnYt8xonw==}
+  '@ontahi/react@1.0.0-alpha.33':
+    resolution: {integrity: sha512-axJggOuRRYO27gMEDpMfCXwdZ2UmNtqbHfGq5+u2s1MbqWj+F9ZccnYMTw5Iqinfxw5c2Pix4X8C0fgs07/qog==}
     engines: {node: '>=20.19.0'}
     peerDependencies:
       '@tanstack/react-query': ^5.101.4
@@ -446,26 +446,26 @@ packages:
       '@types/react':
         optional: true
 
-  '@ontahi/runtime-express@1.0.0-alpha.32':
-    resolution: {integrity: sha512-POThprnsKI7B2hFlyuUgjvREXfQU9t9CRJYno6NecQ+4a+HubzYA9NSPb3iuUwK7GgjDLcJed7kYAnNLDqn5IA==}
+  '@ontahi/runtime-express@1.0.0-alpha.33':
+    resolution: {integrity: sha512-gUMZ7D0mNYTFhS1VUMMbCiJ7PLNNGWa0Ur06anh978E6CrmiYCi4w7JXe8jFvkXbCzFCg0wVs7PD39qbi3XGgQ==}
     engines: {node: '>=20.19.0'}
     peerDependencies:
-      '@ontahi/explorer-react': 1.0.0-alpha.32
+      '@ontahi/explorer-react': 1.0.0-alpha.33
       express: '>=4.18 <6'
     peerDependenciesMeta:
       '@ontahi/explorer-react':
         optional: true
 
-  '@ontahi/runtime-http@1.0.0-alpha.32':
-    resolution: {integrity: sha512-46pI0Okb9MGuVpnQZnHEdvk8qcBilD53TxLJxhU647nLTxOG9HfrexqhRDIP4/wkPWSlyGTsAy7VomXiJMgvkw==}
+  '@ontahi/runtime-http@1.0.0-alpha.33':
+    resolution: {integrity: sha512-5B9HG73yQdlZ+Sh2+YtcUjhNK+//DGZgvh3LCeNzvCNN3WpAxGnPHqT4JpgSBRnt6nK9LukSn5NBoOVBpSeUmg==}
     engines: {node: '>=20.19.0'}
 
-  '@ontahi/sql@1.0.0-alpha.32':
-    resolution: {integrity: sha512-YCaRA3AvkCgUQ2fVG4+Xj5ZJ+d40CU70lIYPHXHg1StB7r8QZXyt09fouHkFEfLsRiss54UWRc/NQzwvI+gV3Q==}
+  '@ontahi/sql@1.0.0-alpha.33':
+    resolution: {integrity: sha512-PkokQY7B6m8ZuiEHMl2uSYqUyPmduDiGbPSzxtDFG2k5PT2Cq1SvErRmA8cmFoo8Nn74TwPtuF6S8Nnb6hloBA==}
     engines: {node: '>=20.19.0'}
 
-  '@ontahi/sqlite@1.0.0-alpha.32':
-    resolution: {integrity: sha512-bhWinKt1vj15hA4qW8X2864TnBLFakm6oUt12c1xL/N+deTWx/PuCrgX7uhgu5hcNgIOMbPgwv6rsKVvj8BEmg==}
+  '@ontahi/sqlite@1.0.0-alpha.33':
+    resolution: {integrity: sha512-iZaid6iZftQ46ORTbSbLjVhtgsKSFQhjDnbPiVMpb49iQhxYNVC8p+CsjiErOLfX/7y1KDqfsxh9OqZQgbLZJw==}
     engines: {node: '>=20.19.0'}
 
   '@pnpm/config.env-replace@1.1.0':
@@ -2891,7 +2891,7 @@ snapshots:
       '@nodelib/fs.scandir': 2.1.5
       fastq: 1.20.3
 
-  '@ontahi/core@1.0.0-alpha.32(@types/node@26.6.11)(typescript@5.5.3)':
+  '@ontahi/core@1.0.0-alpha.33(@types/node@26.6.11)(typescript@5.5.3)':
     dependencies:
       effect: 3.21.0
       typia: 12.2.1(@types/node@26.6.11)(typescript@5.5.3)
@@ -2900,15 +2900,15 @@ snapshots:
       - '@types/node'
       - typescript
 
-  '@ontahi/devtools@1.0.0-alpha.32(@tanstack/react-query@5.108.5(@types/react@19.3.3)(react@18.3.1))(@types/node@26.6.11)(@types/react@19.3.3)(react@18.3.1)(typescript@5.5.3)':
+  '@ontahi/devtools@1.0.0-alpha.33(@tanstack/react-query@5.108.5(@types/react@19.3.3)(react@18.3.1))(@types/node@26.6.11)(@types/react@19.3.3)(react@18.3.1)(typescript@5.5.3)':
     dependencies:
       '@codemirror/commands': 6.11.2
       '@codemirror/state': 6.7.6
       '@codemirror/view': 6.44.2
-      '@ontahi/core': 1.0.0-alpha.32(@types/node@26.6.11)(typescript@5.5.3)
-      '@ontahi/language': 1.0.0-alpha.32(@types/node@26.6.11)(typescript@5.5.3)
-      '@ontahi/language-codemirror': 1.0.0-alpha.32(@types/node@26.6.11)(typescript@5.5.3)
-      '@ontahi/react': 1.0.0-alpha.32(@tanstack/react-query@5.108.5(@types/react@19.3.3)(react@18.3.1))(@types/node@26.6.11)(@types/react@19.3.3)(react@18.3.1)(typescript@5.5.3)
+      '@ontahi/core': 1.0.0-alpha.33(@types/node@26.6.11)(typescript@5.5.3)
+      '@ontahi/language': 1.0.0-alpha.33(@types/node@26.6.11)(typescript@5.5.3)
+      '@ontahi/language-codemirror': 1.0.0-alpha.33(@types/node@26.6.11)(typescript@5.5.3)
+      '@ontahi/react': 1.0.0-alpha.33(@tanstack/react-query@5.108.5(@types/react@19.3.3)(react@18.3.1))(@types/node@26.6.11)(@types/react@19.3.3)(react@18.3.1)(typescript@5.5.3)
       react: 18.3.1
       react-json-view-lite: 2.5.0(react@18.3.1)
     optionalDependencies:
@@ -2918,7 +2918,7 @@ snapshots:
       - '@types/node'
       - typescript
 
-  '@ontahi/language-codemirror@1.0.0-alpha.32(@types/node@26.6.11)(typescript@5.5.3)':
+  '@ontahi/language-codemirror@1.0.0-alpha.33(@types/node@26.6.11)(typescript@5.5.3)':
     dependencies:
       '@codemirror/autocomplete': 6.20.4
       '@codemirror/commands': 6.11.2
@@ -2927,23 +2927,23 @@ snapshots:
       '@codemirror/state': 6.7.6
       '@codemirror/view': 6.44.2
       '@lezer/highlight': 1.2.5
-      '@ontahi/language': 1.0.0-alpha.32(@types/node@26.6.11)(typescript@5.5.3)
+      '@ontahi/language': 1.0.0-alpha.33(@types/node@26.6.11)(typescript@5.5.3)
     transitivePeerDependencies:
       - '@types/node'
       - typescript
 
-  '@ontahi/language@1.0.0-alpha.32(@types/node@26.6.11)(typescript@5.5.3)':
+  '@ontahi/language@1.0.0-alpha.33(@types/node@26.6.11)(typescript@5.5.3)':
     dependencies:
       '@lezer/common': 1.5.7
       '@lezer/lr': 1.4.13
-      '@ontahi/core': 1.0.0-alpha.32(@types/node@26.6.11)(typescript@5.5.3)
+      '@ontahi/core': 1.0.0-alpha.33(@types/node@26.6.11)(typescript@5.5.3)
     transitivePeerDependencies:
       - '@types/node'
       - typescript
 
-  '@ontahi/react@1.0.0-alpha.32(@tanstack/react-query@5.108.5(@types/react@19.3.3)(react@18.3.1))(@types/node@26.6.11)(@types/react@19.3.3)(react@18.3.1)(typescript@5.5.3)':
+  '@ontahi/react@1.0.0-alpha.33(@tanstack/react-query@5.108.5(@types/react@19.3.3)(react@18.3.1))(@types/node@26.6.11)(@types/react@19.3.3)(react@18.3.1)(typescript@5.5.3)':
     dependencies:
-      '@ontahi/core': 1.0.0-alpha.32(@types/node@26.6.11)(typescript@5.5.3)
+      '@ontahi/core': 1.0.0-alpha.33(@types/node@26.6.11)(typescript@5.5.3)
       '@tanstack/react-query': 5.108.5(@types/react@19.3.3)(react@18.3.1)
       react: 18.3.1
     optionalDependencies:
@@ -2952,10 +2952,10 @@ snapshots:
       - '@types/node'
       - typescript
 
-  '@ontahi/runtime-express@1.0.0-alpha.32(@types/node@26.6.11)(express@4.22.3)(typescript@5.5.3)':
+  '@ontahi/runtime-express@1.0.0-alpha.33(@types/node@26.6.11)(express@4.22.3)(typescript@5.5.3)':
     dependencies:
-      '@ontahi/core': 1.0.0-alpha.32(@types/node@26.6.11)(typescript@5.5.3)
-      '@ontahi/runtime-http': 1.0.0-alpha.32(@types/node@26.6.11)(typescript@5.5.3)
+      '@ontahi/core': 1.0.0-alpha.33(@types/node@26.6.11)(typescript@5.5.3)
+      '@ontahi/runtime-http': 1.0.0-alpha.33(@types/node@26.6.11)(typescript@5.5.3)
       '@types/express': 4.17.25
       express: 4.22.3
       ws: 8.23.1
@@ -2965,25 +2965,25 @@ snapshots:
       - typescript
       - utf-8-validate
 
-  '@ontahi/runtime-http@1.0.0-alpha.32(@types/node@26.6.11)(typescript@5.5.3)':
+  '@ontahi/runtime-http@1.0.0-alpha.33(@types/node@26.6.11)(typescript@5.5.3)':
     dependencies:
-      '@ontahi/core': 1.0.0-alpha.32(@types/node@26.6.11)(typescript@5.5.3)
+      '@ontahi/core': 1.0.0-alpha.33(@types/node@26.6.11)(typescript@5.5.3)
     transitivePeerDependencies:
       - '@types/node'
       - typescript
 
-  '@ontahi/sql@1.0.0-alpha.32(@types/node@26.6.11)(typescript@5.5.3)':
+  '@ontahi/sql@1.0.0-alpha.33(@types/node@26.6.11)(typescript@5.5.3)':
     dependencies:
-      '@ontahi/core': 1.0.0-alpha.32(@types/node@26.6.11)(typescript@5.5.3)
+      '@ontahi/core': 1.0.0-alpha.33(@types/node@26.6.11)(typescript@5.5.3)
       effect: 3.21.0
     transitivePeerDependencies:
       - '@types/node'
       - typescript
 
-  '@ontahi/sqlite@1.0.0-alpha.32(@types/node@26.6.11)(typescript@5.5.3)':
+  '@ontahi/sqlite@1.0.0-alpha.33(@types/node@26.6.11)(typescript@5.5.3)':
     dependencies:
-      '@ontahi/core': 1.0.0-alpha.32(@types/node@26.6.11)(typescript@5.5.3)
-      '@ontahi/sql': 1.0.0-alpha.32(@types/node@26.6.11)(typescript@5.5.3)
+      '@ontahi/core': 1.0.0-alpha.33(@types/node@26.6.11)(typescript@5.5.3)
+      '@ontahi/sql': 1.0.0-alpha.33(@types/node@26.6.11)(typescript@5.5.3)
       effect: 3.21.0
     transitivePeerDependencies:
       - '@types/node'

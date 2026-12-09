@@ -39,6 +39,9 @@ Este cambio inicia una conversación nueva. El `conversation.json` de versiones
 anteriores, su historial, sus diffs y sus preguntas pendientes quedan fuera de
 la nueva sesión. Los archivos del ejercicio siguen en el clon.
 
+Si ya usás SQLite con Ontahí alpha.32, respondé cualquier pregunta pendiente
+antes de actualizar a alpha.33. El nuevo binding cambia el checkpoint del turno.
+
 Para probar la reanudación y el diff con un turno nuevo:
 
 1. Pedí «Agregá una clase vacía y preguntame el nombre antes de editar». Confirmá
@@ -47,6 +50,8 @@ Para probar la reanudación y el diff con un turno nuevo:
    y OpenCode sigue corriendo. Volvé al navegador y respondé la pregunta recuperada.
 3. Confirmá que la pregunta, tu respuesta y el diff de `solucion.wlk` queden en ese
    mismo turno. Volvé a cargar la app y comprobá que el historial y el diff sigan visibles.
+4. Pedí solo «Creá una clase nueva». Comprobá que el agente pregunte el nombre
+   por su cuenta antes de editar. Respondé y verificá el diff de ese segundo turno.
 
 Si OpenCode pierde la espera, el historial y los diffs ya guardados siguen visibles
 y la app indica que el turno se interrumpió.

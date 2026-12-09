@@ -9,11 +9,11 @@
     "test": "node --test"
   },
   "dependencies": {
-    "@ontahi/core": "1.0.0-alpha.32",
-    "@ontahi/devtools": "1.0.0-alpha.32",
-    "@ontahi/react": "1.0.0-alpha.32",
-    "@ontahi/runtime-express": "1.0.0-alpha.32",
-    "@ontahi/sqlite": "1.0.0-alpha.32",
+    "@ontahi/core": "1.0.0-alpha.33",
+    "@ontahi/devtools": "1.0.0-alpha.33",
+    "@ontahi/react": "1.0.0-alpha.33",
+    "@ontahi/runtime-express": "1.0.0-alpha.33",
+    "@ontahi/sqlite": "1.0.0-alpha.33",
     "@shikijs/themes": "4.6.0",
     "diff": "^9.0.0",
     "effect": "3.21.0",
