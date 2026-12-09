@@ -1,7 +1,18 @@
-import { query } from '@ontahi/core';
+import { createEntityRef, mapEntity, mapRelation, query } from '@ontahi/core';
+import { assistant } from '@ontahi/core/runtime/server';
 import { createSqliteDataGraphStorage } from '@ontahi/sqlite/data-graph';
 import { Effect } from 'effect';
-import { Message } from '../entities/message.ts';
+import { MessageOrigin } from '../entities/message-origin.ts';
+
+const { Conversation: Transcript, Message } = assistant.entities;
+mapEntity(Transcript).toTable('assistant_conversations', { activeRunId: 'active_run_id' });
+mapEntity(Message).toTable('assistant_messages', { conversation: 'conversation_id', runId: 'run_id' });
+mapRelation(Transcript, 'messages', {
+  type: 'one-to-many',
+  from: 'assistant_conversations.id',
+  to: 'assistant_messages.conversation_id',
+  orderBy: 'assistant_messages.position',
+});
 
 const id = 'local';
 
@@ -20,16 +31,26 @@ export function conversationGraph(database) {
       interrupted INTEGER NOT NULL
     );
 
-    CREATE TABLE IF NOT EXISTS messages (
+    CREATE TABLE IF NOT EXISTS assistant_conversations (
       id TEXT PRIMARY KEY NOT NULL,
-      conversation_id TEXT NOT NULL REFERENCES conversations(id),
+      active_run_id TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS assistant_messages (
+      id TEXT PRIMARY KEY NOT NULL,
+      conversation_id TEXT NOT NULL REFERENCES assistant_conversations(id),
       position INTEGER NOT NULL,
-      turn_id TEXT NOT NULL,
       role TEXT NOT NULL,
       text TEXT NOT NULL,
+      run_id TEXT,
+      UNIQUE (conversation_id, position)
+    );
+
+    CREATE TABLE IF NOT EXISTS message_origins (
+      id TEXT PRIMARY KEY NOT NULL REFERENCES assistant_messages(id),
+      turn_id TEXT NOT NULL,
       call_id TEXT
     );
-    CREATE INDEX IF NOT EXISTS messages_by_conversation_position ON messages(conversation_id, position);
   `);
   return createSqliteDataGraphStorage({ database });
 }
@@ -37,6 +58,7 @@ export function conversationGraph(database) {
 export function conversationStore(graph, getConversation) {
   let runtime;
   let savedState;
+  let savedTranscript;
   let savedMessages = new Map();
   let queued = Promise.resolve();
 
@@ -56,10 +78,20 @@ export function conversationStore(graph, getConversation) {
       const conversation = await Effect.runPromise(runtime.get(
         query(Conversation).where(row => row.id.eq(id)), undefined,
       ));
-      const rows = conversation ? await Effect.runPromise(runtime.run(
-        query(Message).where(row => row.conversation.eq(Conversation.refById(id)))
-          .orderBy(row => row.position), undefined,
-      )) : [];
+      const transcript = await Effect.runPromise(runtime.get(
+        query(Transcript).where(row => row.id.eq(id)).include(row => ({
+          messages: row.messages.orderBy(message => message.position),
+        })), undefined,
+      ));
+      const origins = transcript?.messages.length
+        ? await Effect.runPromise(runtime.run(query(MessageOrigin), undefined))
+        : [];
+      const originById = new Map(origins.map(origin => [origin.id, origin]));
+      const rows = (transcript?.messages ?? []).map(({ id, role, text, position }) => {
+        const { turnId, callId } = originById.get(id);
+        return { id, role, text, turnId, callId, position };
+      });
+      savedTranscript = transcript?.activeRunId;
       savedState = JSON.stringify(conversation ?? null);
       savedMessages = new Map(rows.map(({ id, turnId, role, text, callId, position }) =>
         [id, JSON.stringify({ id, turnId, role, text, callId, position })]));
@@ -85,14 +117,24 @@ export function conversationStore(graph, getConversation) {
       const encoded = JSON.stringify(record);
       const rows = messages.map(({ id, turnId, role, text, callId }, position) =>
         ({ id, turnId, role, text, callId: callId ?? null, position }));
+      const activeRunId = value.activeTurn?.run?.runId ?? null;
       const write = queued.catch(() => {}).then(async () => {
         const changed = rows.filter(row => savedMessages.get(row.id) !== JSON.stringify(row));
-        if (encoded === savedState && !changed.length) return;
-        const conversation = Conversation.refById(id);
+        if (encoded === savedState && activeRunId === savedTranscript && !changed.length) return;
+        const conversation = createEntityRef(Transcript, { id });
         await Effect.runPromise(runtime.transaction(tx => Effect.gen(function* () {
           if (encoded !== savedState) yield* tx.runCommand(upsert(Conversation, record));
-          if (changed.length) yield* tx.runCommand(upsert(Message, changed.map(row => ({ ...row, conversation }))));
+          if (activeRunId !== savedTranscript) {
+            yield* tx.runCommand(upsert(Transcript, { id, activeRunId }));
+          }
+          if (changed.length) {
+            yield* tx.runCommand(upsert(Message, changed.map(({ id, role, text, position }) =>
+              ({ id, role, text, position, conversation, runId: null }))));
+            yield* tx.runCommand(upsert(MessageOrigin, changed.map(({ id, turnId, callId }) =>
+              ({ id, turnId, callId }))));
+          }
         })));
+        savedTranscript = activeRunId;
         savedState = encoded;
         for (const row of changed) savedMessages.set(row.id, JSON.stringify(row));
       });

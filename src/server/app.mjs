@@ -1,11 +1,11 @@
 import { fileURLToPath } from 'node:url';
-import { createApplicationRuntimeProtocol, inProcessTasks, ontahi } from '@ontahi/core/runtime/server';
+import { assistant, createApplicationRuntimeProtocol, inProcessTasks, ontahi } from '@ontahi/core/runtime/server';
 import { ontahiExpress } from '@ontahi/runtime-express';
 import { createExpressRuntimeProtocolWebSocketServer } from '@ontahi/runtime-express/runtime-protocol';
 import express from 'express';
 import { createConversation } from './conversation/service.mjs';
 import { conversationGraph, conversationStore } from './conversation/sqlite-store.mjs';
-import { Message } from './entities/message.ts';
+import { MessageOrigin } from './entities/message-origin.ts';
 import { conversationEntity } from './entities/conversation.ts';
 
 export async function createWollokia({ agent, origin, workspace, graphDatabase, taskStorage, devtools = false, frontend }) {
@@ -21,8 +21,12 @@ export async function createWollokia({ agent, origin, workspace, graphDatabase, 
   });
   const Conversation = conversationEntity(conversation, workspace);
   const application = ontahi({
-    storage: graph, entities: [Conversation, Message],
+    storage: graph, entities: [Conversation, MessageOrigin],
     tasks: inProcessTasks({ storage: taskStorage }),
+  });
+  application.registerBoundEntities({
+    AssistantConversation: assistant.entities.Conversation,
+    AssistantMessage: assistant.entities.Message,
   });
   await conversation.load();
   const receiver = createApplicationRuntimeProtocol({ application, policies: [] });

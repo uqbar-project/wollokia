@@ -192,6 +192,7 @@ async function exerciseConversation(t, { losePendingQuestion = false } = {}) {
   assert.deepEqual(first.question, { id: 'que_fixture', text: '¿Cómo querés llamar a la clase?', callId: 'call_fixture' });
   assert.equal(first.messages.length, 1);
   await mount(true);
+  assert.equal(graphDatabase.prepare('SELECT active_run_id FROM assistant_conversations WHERE id = ?').get('local').active_run_id, runId);
   assert.equal((await inspectRun()).status, 'waiting');
   assert.deepEqual((await invoke('inspect')).value.run, run);
   if (losePendingQuestion) {
@@ -231,7 +232,7 @@ async function exerciseConversation(t, { losePendingQuestion = false } = {}) {
     ['assistant', 'msg_user', 'Agregué la clase.'],
   ]);
   const persistedMessages = graphDatabase.prepare(
-    'SELECT id FROM messages WHERE conversation_id = ? ORDER BY position',
+    'SELECT id FROM assistant_messages WHERE conversation_id = ? ORDER BY position',
   ).all('local');
   assert.deepEqual(persistedMessages.map(row => row.id), complete.messages.map(message => message.id));
   assert.deepEqual(complete.messages.slice(1, 3).map(message => message.callId), ['call_fixture', 'call_fixture']);
