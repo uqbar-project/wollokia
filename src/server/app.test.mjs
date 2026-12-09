@@ -232,9 +232,10 @@ async function exerciseConversation(t, { losePendingQuestion = false } = {}) {
     ['assistant', 'msg_user', 'Agregué la clase.'],
   ]);
   const persistedMessages = graphDatabase.prepare(
-    'SELECT id FROM assistant_messages WHERE conversation_id = ? ORDER BY position',
+    'SELECT id, run_id FROM assistant_messages WHERE conversation_id = ? ORDER BY position',
   ).all('local');
   assert.deepEqual(persistedMessages.map(row => row.id), complete.messages.map(message => message.id));
+  assert.deepEqual(persistedMessages.map(row => row.run_id), complete.messages.map(() => runId));
   assert.deepEqual(complete.messages.slice(1, 3).map(message => message.callId), ['call_fixture', 'call_fixture']);
   assert.equal(complete.diffs.msg_user.length, 1);
   assert.match(complete.diffs.msg_user[0].patch, /^\+class PedidoSpike/m);

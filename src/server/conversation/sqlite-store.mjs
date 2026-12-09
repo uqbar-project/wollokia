@@ -1,4 +1,4 @@
-import { createEntityRef, mapEntity, mapRelation, query } from '@ontahi/core';
+import { mapEntity, mapRelation, query } from '@ontahi/core';
 import { assistant } from '@ontahi/core/runtime/server';
 import { createSqliteDataGraphStorage } from '@ontahi/sqlite/data-graph';
 import { Effect } from 'effect';
@@ -59,6 +59,7 @@ export function conversationStore(graph, getConversation) {
   let runtime;
   let savedState;
   let savedTranscript;
+  let savedMessageRun;
   let savedMessages = new Map();
   let queued = Promise.resolve();
 
@@ -103,7 +104,7 @@ export function conversationStore(graph, getConversation) {
       };
     },
 
-    save(value, messages) {
+    save(value, messages, messageRun) {
       const Conversation = getConversation();
       const record = {
         id,
@@ -118,23 +119,31 @@ export function conversationStore(graph, getConversation) {
       const rows = messages.map(({ id, turnId, role, text, callId }, position) =>
         ({ id, turnId, role, text, callId: callId ?? null, position }));
       const activeRunId = value.activeTurn?.run?.runId ?? null;
+      const correlation = messageRun?.runId;
       const write = queued.catch(() => {}).then(async () => {
         const changed = rows.filter(row => savedMessages.get(row.id) !== JSON.stringify(row));
-        if (encoded === savedState && activeRunId === savedTranscript && !changed.length) return;
-        const conversation = createEntityRef(Transcript, { id });
+        const correlated = correlation && correlation !== savedMessageRun;
+        const historyChanged = activeRunId !== savedTranscript || changed.length || correlated;
+        if (encoded === savedState && !historyChanged) return;
         await Effect.runPromise(runtime.transaction(tx => Effect.gen(function* () {
           if (encoded !== savedState) yield* tx.runCommand(upsert(Conversation, record));
-          if (activeRunId !== savedTranscript) {
-            yield* tx.runCommand(upsert(Transcript, { id, activeRunId }));
+          if (historyChanged) {
+            yield* assistant.writeHistory(tx, {
+              conversationId: id,
+              activeRunId,
+              messages: (correlated ? rows : changed).map(({ id, role, text, turnId }) => ({
+                id, role, text,
+                ...(turnId === messageRun?.turnId ? { runId: correlation } : {}),
+              })),
+            });
           }
           if (changed.length) {
-            yield* tx.runCommand(upsert(Message, changed.map(({ id, role, text, position }) =>
-              ({ id, role, text, position, conversation, runId: null }))));
             yield* tx.runCommand(upsert(MessageOrigin, changed.map(({ id, turnId, callId }) =>
               ({ id, turnId, callId }))));
           }
         })));
         savedTranscript = activeRunId;
+        if (correlation) savedMessageRun = correlation;
         savedState = encoded;
         for (const row of changed) savedMessages.set(row.id, JSON.stringify(row));
       });

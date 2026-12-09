@@ -39,7 +39,7 @@ export function createConversation({ agent, workspace, storage, getRun, respondT
     for (const [turnId, changes] of saved.diffs ?? []) diffs.set(turnId, changes);
   }
 
-  const persist = () => storage.save({
+  const persist = messageRun => storage.save({
     session,
     activeTurn: activeTurn && {
       started: activeTurn.started, previous: activeTurn.previous ?? null, before: [...activeTurn.before], run: activeTurn.run,
@@ -48,7 +48,7 @@ export function createConversation({ agent, workspace, storage, getRun, respondT
     lastRun,
     diffs: [...diffs],
     interrupted,
-  }, messages);
+  }, messages, messageRun);
   const blank = { messages: [], error: '', question: null, busy: false };
   const exclusive = action => async (...args) => {
     if (mutating) throw new Error('Ya hay una solicitud en curso.');
@@ -102,7 +102,12 @@ export function createConversation({ agent, workspace, storage, getRun, respondT
       activeTurn = undefined;
       interrupted = true;
     }
-    if (!state.unavailable && session) await persist();
+    if (!state.unavailable && session) {
+      const messageRun = observedTurn && state.turnId && state.turnId !== observedTurn.previous
+        ? { turnId: state.turnId, runId: observedTurn.run.runId }
+        : undefined;
+      await persist(messageRun);
+    }
     if (testSnapshot) {
       void executeTests().catch(error => {
         testResult = { status: 'error', message: error.message, revision: snapshotId(testSnapshot) };
