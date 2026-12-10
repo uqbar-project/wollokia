@@ -9,11 +9,11 @@
     "test": "node --test"
   },
   "dependencies": {
-    "@ontahi/core": "1.0.0-alpha.34",
-    "@ontahi/devtools": "1.0.0-alpha.34",
-    "@ontahi/react": "1.0.0-alpha.34",
-    "@ontahi/runtime-express": "1.0.0-alpha.34",
-    "@ontahi/sqlite": "1.0.0-alpha.34",
+    "@ontahi/core": "1.0.0-alpha.35",
+    "@ontahi/devtools": "1.0.0-alpha.35",
+    "@ontahi/react": "1.0.0-alpha.35",
+    "@ontahi/runtime-express": "1.0.0-alpha.35",
+    "@ontahi/sqlite": "1.0.0-alpha.35",
     "@shikijs/themes": "4.6.0",
     "diff": "^9.0.0",
     "effect": "3.21.0",
@@ -28,9 +28,10 @@
     "shiki-lang-wollok": "0.1.0",
     "wollok-ts": "4.3.0",
     "wollok-ts-cli": "^1.1.1",
-    "@ontahi/opencode": "1.0.0-alpha.34",
-    "@langchain/langgraph": "1.4.18",
-    "@langchain/langgraph-checkpoint-sqlite": "1.0.4"
+    "@ontahi/opencode": "1.0.0-alpha.35",
+    "@langchain/langgraph-checkpoint-sqlite": "1.0.4",
+    "@ontahi/runtime-langgraph": "1.0.0-alpha.35",
+    "@ontahi/pi": "1.0.0-alpha.35"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "4.7.0",

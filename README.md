@@ -100,9 +100,11 @@ El ícono y la paleta provienen del
 Para probar el motor alternativo, configurá `DEEPSEEK_API_KEY` en el entorno y
 arrancá con `pnpm local --engine langgraph /ruta/al/clon-del-ejercicio`. Este
 motor usa `deepseek/deepseek-flash` y guarda sus checkpoints en
-`engine.sqlite`, en un directorio de estado separado para LangGraph. OpenCode
+`assistant-engine.sqlite`, en un directorio de estado separado para LangGraph. OpenCode
 sigue siendo el motor por defecto. Si configurás `WOLLOKIA_STATE_DIR` a mano,
 elegí un directorio distinto para cada motor.
+Si actualizás desde el adapter anterior de LangGraph, respondé las preguntas
+pendientes antes de actualizar. El nuevo motor usa un checkpoint distinto.
 
 El agente puede listar, leer, crear y editar archivos Wollok y Markdown en el
 ejercicio. Su herramienta de parche exige que el texto a reemplazar coincida
@@ -113,3 +115,11 @@ cuando aparezca la pregunta. Volvé a iniciarlo con el mismo clon, respondé
 «Pepita» y abrí el primer diff. Después pedí «Agregale a Pepita un atributo
 modificable energia, inicializado en 0». El segundo diff y **Código** deben
 mostrar `var energia = 0`.
+
+### Pi
+
+Con Node.js 22.19 o superior, podés arrancar con `pnpm local --engine pi /ruta/al/clon-del-ejercicio`.
+Configurá `DEEPSEEK_API_KEY` para el modelo por defecto, `deepseek/deepseek-flash`.
+Pi usa sus herramientas nativas de lectura, búsqueda y edición. La app guarda
+un estado separado para este motor. Si reiniciás mientras espera una única
+pregunta abierta, podés responderla y continuar el mismo turno.

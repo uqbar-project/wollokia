@@ -30,6 +30,7 @@ export function conversationGraph(database) {
       last_run TEXT,
       test_result TEXT,
       diffs TEXT NOT NULL,
+      turn_usage TEXT NOT NULL DEFAULT '[]',
       interrupted INTEGER NOT NULL
     );
 
@@ -57,6 +58,9 @@ export function conversationGraph(database) {
   `);
   if (!database.prepare('PRAGMA table_info(message_origins)').all().some(column => column.name === 'created_at')) {
     database.exec('ALTER TABLE message_origins ADD COLUMN created_at TEXT');
+  }
+  if (!database.prepare('PRAGMA table_info(conversations)').all().some(column => column.name === 'turn_usage')) {
+    database.exec("ALTER TABLE conversations ADD COLUMN turn_usage TEXT NOT NULL DEFAULT '[]'");
   }
   return createSqliteDataGraphStorage({ database });
 }
@@ -135,6 +139,7 @@ export function conversationStore(graph, getConversation) {
         lastRun: value.lastRun ?? null,
         testResult: value.testResult ?? null,
         diffs: value.diffs,
+        turnUsage: value.turnUsage,
         interrupted: value.interrupted,
       };
       const encoded = JSON.stringify(record);

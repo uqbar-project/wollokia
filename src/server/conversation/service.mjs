@@ -1,5 +1,5 @@
 import { accumulateTestResult, changesBetween, snapshotId } from '../workspace.mjs';
-import { assistant } from '@ontahi/core/runtime/server';
+import { assistant, projectResourceEvidence } from '@ontahi/core/runtime/server';
 
 /**
  * @param {{
@@ -21,6 +21,7 @@ export function createConversation({ agent, workspace, storage, getRun, respondT
   let testResult;
   let messages = [];
   const diffs = new Map();
+  const turnUsage = new Map();
   let interrupted = false;
   let mutating = false;
   let testRun = null;
@@ -37,6 +38,7 @@ export function createConversation({ agent, workspace, storage, getRun, respondT
     interrupted = saved.interrupted ?? false;
     messages = saved.messages;
     for (const [turnId, changes] of saved.diffs ?? []) diffs.set(turnId, changes);
+    for (const [turnId, usage] of saved.turnUsage ?? []) turnUsage.set(turnId, usage);
   }
 
   const observeHistory = storage.history(agent);
@@ -48,6 +50,7 @@ export function createConversation({ agent, workspace, storage, getRun, respondT
     testResult,
     lastRun,
     diffs: [...diffs],
+    turnUsage: [...turnUsage],
     interrupted,
   });
   const blank = { messages: [], error: '', question: null, busy: false };
@@ -99,6 +102,11 @@ export function createConversation({ agent, workspace, storage, getRun, respondT
         if (state.turnId && state.turnId !== turn.previous) {
           changes = changesBetween(turn.before, after);
           diffs.set(state.turnId, changes);
+          const evidence = projectResourceEvidence(state.usage ?? [], 'summary');
+          const model = evidence?.visibility === 'summary' && evidence.resources.find(resource => resource.kind === 'model');
+          if (model && (model.inputTokens !== undefined || model.outputTokens !== undefined)) {
+            turnUsage.set(state.turnId, { inputTokens: model.inputTokens, outputTokens: model.outputTokens });
+          }
         }
         interrupted = Boolean(turn.recovered) && (!state.finished || state.turnId === turn.previous);
         lastRun = turn.run;
@@ -128,6 +136,7 @@ export function createConversation({ agent, workspace, storage, getRun, respondT
       run: activeTurn?.run ?? null,
       question: state.question,
       diffs: Object.fromEntries(diffs),
+      turnUsage: Object.fromEntries(turnUsage),
       testing: Boolean(testRun),
       testRun,
       testResult: testResult ? {
