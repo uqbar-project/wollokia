@@ -1,9 +1,9 @@
 import { accumulateTestResult, changesBetween, snapshotId } from '../workspace.mjs';
-import { runAssistantTurn } from './assistant-turn.ts';
+import { assistant } from '@ontahi/core/runtime/server';
 
 /**
  * @param {{
- *   agent: import('./assistant-turn.ts').AssistantTurnEngine & {
+ *   agent: import('@ontahi/core/runtime/server').AssistantTurnEngine & {
  *     check(): Promise<void>;
  *     create(): Promise<{ id: string }>;
  *     readUsage(session?: string): Promise<unknown>;
@@ -39,6 +39,7 @@ export function createConversation({ agent, workspace, storage, getRun, respondT
     for (const [turnId, changes] of saved.diffs ?? []) diffs.set(turnId, changes);
   }
 
+  const observeHistory = storage.history(agent);
   const persist = () => storage.save({
     session,
     activeTurn: activeTurn && {
@@ -48,7 +49,7 @@ export function createConversation({ agent, workspace, storage, getRun, respondT
     lastRun,
     diffs: [...diffs],
     interrupted,
-  }, messages);
+  });
   const blank = { messages: [], error: '', question: null, busy: false };
   const exclusive = action => async (...args) => {
     if (mutating) throw new Error('Ya hay una solicitud en curso.');
@@ -72,15 +73,24 @@ export function createConversation({ agent, workspace, storage, getRun, respondT
 
   async function inspectEngine() {
     const observedTurn = activeTurn;
-    const state = session ? await agent.snapshot(session).catch(error =>
-      ({ ...blank, error: error.message, unavailable: true })) : blank;
+    const observed = session ? await observeHistory(session, observedTurn && {
+      runId: observedTurn.run.runId,
+      previous: observedTurn.previous,
+      recovered: observedTurn.recovered,
+      started: observedTurn.started,
+    }) : null;
+    const state = observed?.kind === 'observed' ? observed.snapshot
+      : observed?.kind === 'unavailable' ? {
+        ...blank, error: observed.error instanceof Error ? observed.error.message : String(observed.error),
+        unavailable: true,
+      } : blank;
     if (!state.unavailable) {
       const ordered = new Map(messages.map(message => [message.id, message]));
-      for (const message of state.messages) ordered.set(message.id, message);
+      for (const message of state.messages) ordered.set(message.id, storage.withTimestamp(message));
       messages = [...ordered.values()];
     }
     let testSnapshot;
-    if (!state.unavailable && activeTurn && activeTurn === observedTurn && !state.busy && !state.pendingQuestionId &&
+    if (observed?.kind === 'observed' && observed.settled && activeTurn && activeTurn === observedTurn &&
         ((state.finished && state.turnId && state.turnId !== activeTurn.previous) || activeTurn.recovered)) {
       const turn = activeTurn;
       const after = await workspace.snapshot();
@@ -90,19 +100,18 @@ export function createConversation({ agent, workspace, storage, getRun, respondT
           changes = changesBetween(turn.before, after);
           diffs.set(state.turnId, changes);
         }
-        interrupted = turn.recovered && (!state.finished || state.turnId === turn.previous);
+        interrupted = Boolean(turn.recovered) && (!state.finished || state.turnId === turn.previous);
         lastRun = turn.run;
         activeTurn = undefined;
         if (state.finished && !state.error && changes?.length) testSnapshot = after;
       }
     }
-    if (!state.unavailable && activeTurn && activeTurn === observedTurn && (state.turnId ?? null) === activeTurn.previous && !state.busy &&
-        Date.now() - activeTurn.started > 15_000) {
+    if (observed?.kind === 'observed' && observed.settled && activeTurn && activeTurn === observedTurn) {
       lastRun = activeTurn.run;
       activeTurn = undefined;
       interrupted = true;
     }
-    if (!state.unavailable && session) await persist();
+    if (observed?.kind === 'observed') await persist();
     if (testSnapshot) {
       void executeTests().catch(error => {
         testResult = { status: 'error', message: error.message, revision: snapshotId(testSnapshot) };
@@ -148,17 +157,6 @@ export function createConversation({ agent, workspace, storage, getRun, respondT
     return turn;
   }
 
-  function streamTurn(turn, input, reportProgress, signal) {
-    return runAssistantTurn({
-      engine: agent, session, turn, input, inspect, reportProgress, signal,
-      isActive: () => activeTurn === turn,
-      onStartFailed: async () => {
-        activeTurn = undefined;
-        await persist();
-      },
-    });
-  }
-
   const answer = exclusive(async ({ questionId, text }) => {
     if (!session || !text.trim() || text.length > 500) throw new Error('Respuesta inválida.');
     const run = activeTurn?.run;
@@ -185,18 +183,18 @@ export function createConversation({ agent, workspace, storage, getRun, respondT
     return true;
   });
 
-  async function send(input, run, reportProgress, signal) {
-    if (activeTurn?.run?.runId === run.runId) return streamTurn(activeTurn, {}, reportProgress, signal);
-    const turn = await exclusive(startTurn)(input, run);
-    return streamTurn(turn, input, reportProgress, signal);
-  }
+  const engineTurn = assistant.engineTurn({
+    engine: agent,
+    session: () => session,
+    activeTurn: () => activeTurn,
+    start: exclusive(startTurn),
+    inspect,
+    onStartFailed: async () => {
+      activeTurn = undefined;
+      await persist();
+    },
+    missingTurnError: () => new Error('El turno se interrumpió. Podés seguir con un nuevo mensaje.'),
+  });
 
-  async function resume(run, response, reportProgress, signal) {
-    if (activeTurn?.run?.runId === run.runId) {
-      return streamTurn(activeTurn, { response }, reportProgress, signal);
-    }
-    throw new Error('El turno se interrumpió. Podés seguir con un nuevo mensaje.');
-  }
-
-  return { load, inspectForClient, send, resume, answer, runTests, readUsage: () => agent.readUsage(session) };
+  return { load, inspectForClient, ...engineTurn, answer, runTests, readUsage: () => agent.readUsage(session) };
 }

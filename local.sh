@@ -2,18 +2,24 @@
 set -euo pipefail
 
 usage() {
-  echo 'Uso: pnpm local [--devtools] [--watch] [--model proveedor/modelo] /ruta/al/clon-descartable' >&2
+  echo 'Uso: pnpm local [--devtools] [--watch] [--engine opencode|langgraph] [--model proveedor/modelo] /ruta/al/clon-descartable' >&2
   exit 1
 }
 
 repo=''
 export WOLLOKIA_DEVTOOLS=0
 export WOLLOKIA_WATCH=0
+export WOLLOKIA_ENGINE=opencode
 unset WOLLOKIA_MODEL
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --devtools) WOLLOKIA_DEVTOOLS=1 ;;
     --watch) WOLLOKIA_WATCH=1 ;;
+    --engine)
+      [[ ${2:-} == opencode || ${2:-} == langgraph ]] || usage
+      export WOLLOKIA_ENGINE="$2"
+      shift
+      ;;
     --model)
       [[ $# -ge 2 && -z "${WOLLOKIA_MODEL:-}" ]] || usage
       [[ "$2" =~ ^[[:alnum:]_.-]+/[[:alnum:]_.:/-]+$ ]] || usage
@@ -37,8 +43,13 @@ export OPENCODE_URL="http://127.0.0.1:$opencode_port"
 cd "$project_dir"
 if [[ "$WOLLOKIA_WATCH" == 0 ]]; then pnpm build; fi
 repo_key="$(node -p "require('node:crypto').createHash('sha256').update(process.env.WOLLOKIA_REPO).digest('hex')")"
-export WOLLOKIA_STATE_DIR="${WOLLOKIA_STATE_DIR:-$project_dir/.local-state/$repo_key}"
+state_dir="$project_dir/.local-state/$repo_key"
+if [[ "$WOLLOKIA_ENGINE" == langgraph ]]; then state_dir="$state_dir/langgraph"; fi
+export WOLLOKIA_STATE_DIR="${WOLLOKIA_STATE_DIR:-$state_dir}"
 mkdir -p -m 700 "$WOLLOKIA_STATE_DIR"
+if [[ "$WOLLOKIA_ENGINE" == langgraph ]]; then
+  exec node src/server/main.mjs
+fi
 export OPENCODE_DB="$WOLLOKIA_STATE_DIR/opencode.sqlite"
 (
   cd "$WOLLOKIA_REPO"

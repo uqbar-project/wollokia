@@ -9,11 +9,11 @@
     "test": "node --test"
   },
   "dependencies": {
-    "@ontahi/core": "1.0.0-alpha.33",
-    "@ontahi/devtools": "1.0.0-alpha.33",
-    "@ontahi/react": "1.0.0-alpha.33",
-    "@ontahi/runtime-express": "1.0.0-alpha.33",
-    "@ontahi/sqlite": "1.0.0-alpha.33",
+    "@ontahi/core": "1.0.0-alpha.34",
+    "@ontahi/devtools": "1.0.0-alpha.34",
+    "@ontahi/react": "1.0.0-alpha.34",
+    "@ontahi/runtime-express": "1.0.0-alpha.34",
+    "@ontahi/sqlite": "1.0.0-alpha.34",
     "@shikijs/themes": "4.6.0",
     "diff": "^9.0.0",
     "effect": "3.21.0",
@@ -27,10 +27,19 @@
     "shiki": "^4.6.0",
     "shiki-lang-wollok": "0.1.0",
     "wollok-ts": "4.3.0",
-    "wollok-ts-cli": "^1.1.1"
+    "wollok-ts-cli": "^1.1.1",
+    "@ontahi/opencode": "1.0.0-alpha.34",
+    "@langchain/langgraph": "1.4.18",
+    "@langchain/langgraph-checkpoint-sqlite": "1.0.4"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "4.7.0",
     "vite": "^6.1.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "better-sqlite3",
+      "esbuild"
+    ]
   }
 }

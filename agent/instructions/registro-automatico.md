@@ -12,7 +12,7 @@ Si Python no está disponible, es incompatible o falla su ejecución, usar el [p
 
 ## Preparar la entrada
 
-Guardar el JSON fuera del repositorio, en un directorio privado, con permisos de lectura restringidos. Usar un identificador estable y distinto por interacción, por ejemplo un UUID. No poner el contenido del turno en argumentos de terminal. El agente prepara los datos del turno: el script no interpreta decisiones, no revisa la asistencia ni evalúa la privacidad.
+Guardar el JSON fuera del árbol de trabajo versionable, en el directorio privado indicado por `git rev-parse --git-path wollokia-tmp`. Crearlo con `mkdir -p -m 700` y usar `umask 077` para los archivos de entrada. Usar esa ruta dentro de los metadatos de Git en lugar del directorio temporal del sistema. Usar un identificador estable y distinto por interacción, por ejemplo un UUID. No poner el contenido del turno en argumentos de terminal. El agente prepara los datos del turno: el script no interpreta decisiones, no revisa la asistencia ni evalúa la privacidad.
 
 ```json
 {

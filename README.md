@@ -94,3 +94,22 @@ El ícono y la paleta provienen del
 - `agent` contiene el prompt, las instrucciones y el script de registro del agente.
 
 `index.html` es la entrada de Vite. Los tests están junto al código que verifican.
+
+### LangGraph con DeepSeek
+
+Para probar el motor alternativo, configurá `DEEPSEEK_API_KEY` en el entorno y
+arrancá con `pnpm local --engine langgraph /ruta/al/clon-del-ejercicio`. Este
+motor usa `deepseek/deepseek-flash` y guarda sus checkpoints en
+`engine.sqlite`, en un directorio de estado separado para LangGraph. OpenCode
+sigue siendo el motor por defecto. Si configurás `WOLLOKIA_STATE_DIR` a mano,
+elegí un directorio distinto para cada motor.
+
+El agente puede listar, leer, crear y editar archivos Wollok y Markdown en el
+ejercicio. Su herramienta de parche exige que el texto a reemplazar coincida
+exactamente con una parte del archivo.
+
+Para probar los dos diffs, pedí «Creá una clase vacía» y cerrá el launcher
+cuando aparezca la pregunta. Volvé a iniciarlo con el mismo clon, respondé
+«Pepita» y abrí el primer diff. Después pedí «Agregale a Pepita un atributo
+modificable energia, inicializado en 0». El segundo diff y **Código** deben
+mostrar `var energia = 0`.
