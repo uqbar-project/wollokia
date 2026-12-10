@@ -19,7 +19,9 @@ async function main() {
   const password = process.env.OPENCODE_SERVER_PASSWORD;
   const stateDirectory = process.env.WOLLOKIA_STATE_DIR;
   if (stateDirectory) await mkdir(stateDirectory, { recursive: true, mode: 0o700 });
-  const agent = process.env.WOLLOKIA_ENGINE === 'langgraph'
+  const agent = process.env.WOLLOKIA_ENGINE === 'pi'
+    ? await import('./pi/client.mjs').then(({ pi }) => pi({ directory, stateDirectory, model: process.env.WOLLOKIA_MODEL }))
+    : process.env.WOLLOKIA_ENGINE === 'langgraph'
     ? await import('./langgraph/client.mjs').then(({ langGraph }) => langGraph({
       directory, stateDirectory, apiKey: process.env.DEEPSEEK_API_KEY, model: process.env.WOLLOKIA_MODEL,
     }))

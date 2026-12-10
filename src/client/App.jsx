@@ -48,7 +48,7 @@ export function App({ invoke, observe, restore }) {
             setProgress({ runId, messages: JSON.parse(snapshot.progress.message) });
           }
           if (['completed', 'failed', 'cancelled'].includes(snapshot.status)) {
-            if (snapshot.status === 'failed') setError('OpenCode no pudo completar el turno.');
+            if (snapshot.status === 'failed') setError('El asistente no pudo completar el turno.');
             const next = await invoke('inspect', {});
             if (!signal.aborted) {
               generation.current++;
@@ -233,13 +233,14 @@ export function App({ invoke, observe, restore }) {
       <section aria-label="Conversación">
         {messages.map((message, index) => {
           const streaming = busy && !state?.question && message.turnId === liveTurn;
-          const changes = messages[index + 1]?.turnId !== message.turnId && state.diffs?.[message.turnId];
+          const endsTurn = messages[index + 1]?.turnId !== message.turnId;
+          const changes = endsTurn && state.diffs?.[message.turnId];
           return (
             <React.Fragment key={message.id}>
               <article className={message.role === 'user' ? 'student' : 'assistant'}>
                 {message.role === 'user' ? <p>{message.text}</p> :
                   <AssistantReply text={message.text} streaming={streaming} canCollapse={turnsWithQuestions.has(message.turnId) && !message.callId} />}
-                {message.role === 'assistant' && !streaming && <ReplyActions message={message} />}
+                {message.role === 'assistant' && !streaming && <ReplyActions message={message} usage={endsTurn && !message.callId ? state?.turnUsage?.[message.turnId] : undefined} />}
               </article>
               {changes && changes.length > 0 && (
                 <section className="turn-changes" aria-label="Cambios del turno">

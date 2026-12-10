@@ -224,6 +224,7 @@ async function exerciseConversation(t, { losePendingQuestion = false } = {}) {
   assert.deepEqual((await invoke('readUsage')).value.context, {
     usedTokens: 100, limitTokens: 200_000,
   });
+  assert.deepEqual(complete.turnUsage.msg_user, { inputTokens: 195, outputTokens: 55 });
   assert.equal(complete.question, null);
   assert.equal(complete.busy, false);
   assert.deepEqual(complete.messages.map(({ role, turnId, text }) => [role, turnId, text]), [
@@ -251,6 +252,7 @@ async function exerciseConversation(t, { losePendingQuestion = false } = {}) {
   assert.deepEqual(usage(await inspectRun()), usage(finished));
   assert.equal((await invoke('inspect')).value.testResult.output, 'OK');
   assert.deepEqual((await invoke('inspect')).value.diffs, complete.diffs);
+  assert.deepEqual((await invoke('inspect')).value.turnUsage, complete.turnUsage);
   assert.deepEqual((await invoke('inspect')).value.messages, complete.messages);
   engineOnline = false;
   await mount();

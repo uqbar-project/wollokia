@@ -18,6 +18,7 @@ export function conversationEntity(
       lastRun: field.nullable(field.json()),
       testResult: field.nullable(field.json()),
       diffs: field.json(),
+      turnUsage: field.json(),
       interrupted: field.boolean(),
     },
     domainOperationDefaults: { authority: 'server', exposure: 'bridge' },
