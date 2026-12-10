@@ -6,6 +6,7 @@ export const MessageOrigin = entity({
   fields: {
     id: field.id(),
     turnId: field.string(),
+    createdAt: field.nullable(field.string()),
     callId: field.nullable(field.string()),
   },
 });

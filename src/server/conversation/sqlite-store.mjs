@@ -14,6 +14,8 @@ mapRelation(Transcript, 'messages', {
   orderBy: 'assistant_messages.position',
 });
 
+mapEntity(MessageOrigin).toTable('message_origins', { turnId: 'turn_id', callId: 'call_id', createdAt: 'created_at' });
+
 const id = 'local';
 
 export function conversationGraph(database) {
@@ -49,19 +51,28 @@ export function conversationGraph(database) {
     CREATE TABLE IF NOT EXISTS message_origins (
       id TEXT PRIMARY KEY NOT NULL REFERENCES assistant_messages(id),
       turn_id TEXT NOT NULL,
+      created_at TEXT,
       call_id TEXT
     );
   `);
+  if (!database.prepare('PRAGMA table_info(message_origins)').all().some(column => column.name === 'created_at')) {
+    database.exec('ALTER TABLE message_origins ADD COLUMN created_at TEXT');
+  }
   return createSqliteDataGraphStorage({ database });
 }
 
 export function conversationStore(graph, getConversation) {
   let runtime;
   let savedState;
-  let savedTranscript;
-  let savedMessageRun;
-  let savedMessages = new Map();
   let queued = Promise.resolve();
+  const timestamps = new Map();
+
+  function withTimestamp(message) {
+    if (message.role !== 'assistant') return message;
+    if (!timestamps.has(message.id)) timestamps.set(message.id, new Date().toISOString());
+    const createdAt = timestamps.get(message.id);
+    return createdAt ? { ...message, createdAt } : message;
+  }
 
   const upsert = (root, payload) => ({
     kind: 'command',
@@ -73,6 +84,8 @@ export function conversationStore(graph, getConversation) {
   });
 
   return {
+    withTimestamp,
+
     async load() {
       const Conversation = getConversation();
       runtime = graph.createRuntime();
@@ -87,24 +100,33 @@ export function conversationStore(graph, getConversation) {
       const origins = transcript?.messages.length
         ? await Effect.runPromise(runtime.run(query(MessageOrigin), undefined))
         : [];
+      for (const { id, createdAt } of origins) timestamps.set(id, createdAt);
       const originById = new Map(origins.map(origin => [origin.id, origin]));
       const rows = (transcript?.messages ?? []).map(({ id, role, text, position }) => {
         const { turnId, callId } = originById.get(id);
         return { id, role, text, turnId, callId, position };
       });
-      savedTranscript = transcript?.activeRunId;
       savedState = JSON.stringify(conversation ?? null);
-      savedMessages = new Map(rows.map(({ id, turnId, role, text, callId, position }) =>
-        [id, JSON.stringify({ id, turnId, role, text, callId, position })]));
       return {
         ...conversation,
         messages: rows.map(({ id, turnId, role, text, callId }) => ({
           id, turnId, role, text, ...(callId ? { callId } : {}),
-        })),
+        })).map(withTimestamp),
       };
     },
 
-    save(value, messages, messageRun) {
+    history(engine) {
+      return assistant.observeHistory(engine, {
+        conversationId: id,
+        transaction: work => runtime.transaction(work),
+        writeMessageMetadata: (tx, messages) => tx.runCommand(upsert(MessageOrigin,
+          messages.map(withTimestamp).map(({ id, turnId, callId, createdAt }) => ({
+            id, turnId, callId: callId ?? null, createdAt: createdAt ?? null,
+          })))),
+      });
+    },
+
+    save(value) {
       const Conversation = getConversation();
       const record = {
         id,
@@ -116,36 +138,10 @@ export function conversationStore(graph, getConversation) {
         interrupted: value.interrupted,
       };
       const encoded = JSON.stringify(record);
-      const rows = messages.map(({ id, turnId, role, text, callId }, position) =>
-        ({ id, turnId, role, text, callId: callId ?? null, position }));
-      const activeRunId = value.activeTurn?.run?.runId ?? null;
-      const correlation = messageRun?.runId;
       const write = queued.catch(() => {}).then(async () => {
-        const changed = rows.filter(row => savedMessages.get(row.id) !== JSON.stringify(row));
-        const correlated = correlation && correlation !== savedMessageRun;
-        const historyChanged = activeRunId !== savedTranscript || changed.length || correlated;
-        if (encoded === savedState && !historyChanged) return;
-        await Effect.runPromise(runtime.transaction(tx => Effect.gen(function* () {
-          if (encoded !== savedState) yield* tx.runCommand(upsert(Conversation, record));
-          if (historyChanged) {
-            yield* assistant.writeHistory(tx, {
-              conversationId: id,
-              activeRunId,
-              messages: (correlated ? rows : changed).map(({ id, role, text, turnId }) => ({
-                id, role, text,
-                ...(turnId === messageRun?.turnId ? { runId: correlation } : {}),
-              })),
-            });
-          }
-          if (changed.length) {
-            yield* tx.runCommand(upsert(MessageOrigin, changed.map(({ id, turnId, callId }) =>
-              ({ id, turnId, callId }))));
-          }
-        })));
-        savedTranscript = activeRunId;
-        if (correlation) savedMessageRun = correlation;
+        if (encoded === savedState) return;
+        await Effect.runPromise(runtime.runCommand(upsert(Conversation, record)));
         savedState = encoded;
-        for (const row of changed) savedMessages.set(row.id, JSON.stringify(row));
       });
       queued = write;
       return write;

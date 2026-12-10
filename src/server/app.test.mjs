@@ -77,6 +77,7 @@ async function exerciseConversation(t, { losePendingQuestion = false } = {}) {
             id: 'msg_assistant', role: 'assistant', parentID: 'msg_user',
             finish: 'stop', time: { completed: 1 }, ...model,
           }, parts: [beforeQuestion, metered('step_after', 75, 25),
+            { id: 'part_pending_text', type: 'text' },
             { id: 'part_assistant', type: 'text', text: 'Agregué la clase.' }] }] : []),
         ] : []);
         case '/session/status': return json(prompts && !replies && !engineStoppedWaiting ? { ses_fixture: { type: 'busy' } } : {});

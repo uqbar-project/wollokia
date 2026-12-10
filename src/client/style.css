@@ -246,3 +246,39 @@ a { color: var(--accent); }
 .model-context:hover .context-tooltip, .model-context:focus-within .context-tooltip { visibility: visible; }
 .context-tooltip-heading { display: flex; justify-content: space-between; gap: 1rem; color: var(--ink); }
 .context-model { margin-top: 0.2rem; font-size: 0.72rem; }
+
+.reply-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-block-size: 1.7rem;
+  color: var(--muted, #a4a5ae);
+  font-size: 0.75rem;
+  opacity: 0;
+}
+
+.assistant:hover .reply-actions,
+.assistant:focus-within .reply-actions {
+  opacity: 1;
+}
+
+.reply-actions button {
+  display: grid;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.3rem;
+  color: inherit;
+  background: transparent;
+}
+
+.reply-actions button:hover,
+.reply-actions button:focus-visible {
+  background: rgb(255 255 255 / 8%);
+}
+
+@media (hover: none) {
+  .reply-actions { opacity: 1; }
+}

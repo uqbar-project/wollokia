@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { PanelRightClose, PanelRightOpen, Play } from 'lucide-react';
+import { ReplyActions } from './components/ReplyActions.jsx';
 import { AssistantReply } from './components/AssistantReply.jsx';
 import { CodeView } from './components/CodeView.jsx';
 import { Composer } from './components/Composer.jsx';
@@ -231,12 +232,14 @@ export function App({ invoke, observe, restore }) {
       {offline && <p role="alert">No se pudo conectar con el backend local. Reintentando…</p>}
       <section aria-label="Conversación">
         {messages.map((message, index) => {
+          const streaming = busy && !state?.question && message.turnId === liveTurn;
           const changes = messages[index + 1]?.turnId !== message.turnId && state.diffs?.[message.turnId];
           return (
             <React.Fragment key={message.id}>
               <article className={message.role === 'user' ? 'student' : 'assistant'}>
                 {message.role === 'user' ? <p>{message.text}</p> :
-                  <AssistantReply text={message.text} streaming={busy && !state?.question && message.turnId === liveTurn} canCollapse={turnsWithQuestions.has(message.turnId) && !message.callId} />}
+                  <AssistantReply text={message.text} streaming={streaming} canCollapse={turnsWithQuestions.has(message.turnId) && !message.callId} />}
+                {message.role === 'assistant' && !streaming && <ReplyActions message={message} />}
               </article>
               {changes && changes.length > 0 && (
                 <section className="turn-changes" aria-label="Cambios del turno">
