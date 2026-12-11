@@ -1,7 +1,7 @@
 ---
 id: wollokia
 title: Wollok.ia
-kind: item
+kind: project
 relatedPlans:
   - plans/next/01-desktop-app.md
 ---
