@@ -138,6 +138,8 @@ export function App({ invoke, observe, restore }) {
   async function submit(event, operation, input, clear) {
     event.preventDefault();
     if (working || !input.text.trim()) return;
+    followLatest.current = true;
+    if (history.current) history.current.scrollTop = history.current.scrollHeight;
     generation.current++;
     setWorking(true);
     setError('');
@@ -206,7 +208,7 @@ export function App({ invoke, observe, restore }) {
   const current = files.find(file => file.file === selected) ?? files[0];
   useLayoutEffect(() => {
     if (followLatest.current && history.current) history.current.scrollTop = history.current.scrollHeight;
-  }, [messages.length, messages.at(-1)?.text, state?.question?.id, state?.busy, Object.keys(state?.diffs ?? {}).length]);
+  }, [messages.length, messages.at(-1)?.text, state?.question?.id, state?.busy, working, error, Object.keys(state?.diffs ?? {}).length]);
 
   return (
     <main className={showCode ? 'with-code' : undefined}>
