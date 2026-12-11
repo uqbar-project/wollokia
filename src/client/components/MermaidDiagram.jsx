@@ -13,6 +13,8 @@ function loadMermaid() {
     const text = color('--ink');
     const panel = color('--pane');
     const node = color('--tint');
+    const mono = 'ui-monospace, SFMono-Regular, Menlo, monospace';
+    const sans = 'system-ui, sans-serif';
     mermaid.initialize({
       startOnLoad: false,
       securityLevel: 'strict',
@@ -21,7 +23,7 @@ function loadMermaid() {
       theme: 'base',
       themeVariables: {
         darkMode: matchMedia('(prefers-color-scheme: dark)').matches,
-        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+        fontFamily: mono,
         fontSize: '13px',
         background: panel,
         primaryColor: node,
@@ -37,9 +39,39 @@ function loadMermaid() {
         classText: text,
         labelColor: text,
         edgeLabelBackground: panel,
+        actorBkg: node,
+        actorBorder: border,
+        actorTextColor: heading,
+        actorLineColor: color('--muted'),
+        signalColor: text,
+        signalTextColor: text,
+        noteBkgColor: node,
+        noteBorderColor: border,
+        noteTextColor: text,
       },
       class: { hideEmptyMembersBox: true },
+      sequence: {
+        wrap: true,
+        wrapPadding: 14,
+        width: 188,
+        height: 46,
+        noteMargin: 12,
+        actorFontFamily: sans,
+        actorFontSize: 13,
+        actorFontWeight: 600,
+        noteFontFamily: sans,
+        noteFontSize: 13,
+        messageFontFamily: mono,
+        messageFontSize: 13,
+        mirrorActors: false,
+      },
       themeCSS: `
+        rect.actor, rect.note { rx: 9px; ry: 9px; }
+        text.actor, text.actor tspan, .noteText, .noteText tspan {
+          font-family: ${sans};
+          font-size: 13px;
+        }
+        .messageText, .messageText tspan { font-family: ${mono}; font-size: 13px; }
         .node > rect, g.stateGroup > rect, .cluster > rect { rx: 7px; ry: 7px; }
         .node .label-group text { fill: ${heading}; font-weight: 600; }
         .node .members-group text, .node .methods-group text { fill: ${color('--muted')}; }
